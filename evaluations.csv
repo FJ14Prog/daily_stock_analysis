@@ -1,0 +1,25 @@
+session_date,ticker,decision,advice,score,group,status,ideal_buy,stop_loss,take_profit,planned_rr,entry_date,entry_price,exit_date,exit_price,exit_reason,hold_sessions,return_pct,r_multiple,benchmark_return_pct,spy_return_pct,direction_correct,plan_issues
+2026-11-23,AAPL,hold,Watch,52,shadow,open,347.7,344.2,360.0,3.5143,2026-11-24,347.7,,,,,,,,,,
+2026-11-23,MSFT,hold,Shakeout watch,45,shadow,closed,495.03,480.0,518.2,1.5416,2026-11-24,490.13,2026-11-25,480.0,stop,2,-2.2625,-0.7385,-0.0408,0.2167,,
+2026-11-23,NVDA,hold,Watch,35,,no_plan,150.51,176.27,176.27,,,,,,,,,,,,,
+2026-11-24,AAPL,hold,Watch,58,shadow,open,349.8,345.0,365.0,3.1667,2026-11-25,349.8,,,,,,,,,,
+2026-11-24,JPM,hold,Shakeout watch,45,shadow,open,310.5,308.0,326.3,6.32,2026-11-25,310.5,,,,,,,,,,
+2026-11-24,KO,hold,Watch,54,shadow,open,96.84,95.6,99.64,2.2581,2026-11-27,96.79,,,,,,,,,,
+2026-11-24,LLY,hold,Watch,46,shadow,excluded_plan,1375.6,1345.0,1450.0,2.4314,,,,,,,,,,,,stop_loss_too_close_to_entry
+2026-11-24,MSFT,hold,Watch,45,shadow,excluded_plan,493.5,489.0,516.5,5.1111,,,,,,,,,,,,stop_loss_not_below_entry_low;stop_not_below_secondary_entry
+2026-11-24,NVDA,hold,Watch,45,shadow,excluded_plan,149.5,148.0,172.5,15.3333,,,,,,,,,,,,stop_loss_not_below_entry_low;stop_not_below_secondary_entry
+2026-11-24,XOM,hold,Shakeout watch,45,shadow,pending_entry,155.0,153.5,166.5,7.6667,,,,,,,,,,,,
+2026-11-25,AAPL,hold,Watch,58,shadow,pending_entry,350.1,344.5,365.0,2.6607,,,,,,,,,,,,
+2026-11-25,JPM,hold,Shakeout watch,45,,no_plan,305.0,308.0,326.25,,,,,,,,,,,,,
+2026-11-25,KO,hold,Shakeout watch,55,shadow,open,96.83,95.6,98.78,1.5854,2026-11-27,96.79,,,,,,,,,,
+2026-11-25,LLY,hold,Shakeout watch,50,shadow,excluded_plan,1372.5,1368.0,1468.5,21.3333,,,,,,,,,,,,risk_below_min_pct;stop_loss_too_close_to_entry
+2026-11-25,MSFT,hold,Shakeout watch,45,shadow,excluded_plan,475.0,472.0,503.5,9.5,,,,,,,,,,,,stop_loss_not_below_entry_low;stop_not_below_secondary_entry
+2026-11-25,NVDA,hold,Watch,45,shadow,excluded_plan,141.2,141.0,153.28,60.4,,,,,,,,,,,,risk_below_min_pct;stop_loss_not_below_entry_low;stop_not_below_secondary_entry
+2026-11-25,XOM,hold,Shakeout watch,45,,no_plan,152.0,154.5,162.5,,,,,,,,,,,,,
+2026-11-27,AAPL,hold,Hold,62,shadow,excluded_plan,351.97,349.04,370.0,6.1536,,,,,,,,,,,,stop_loss_not_below_entry_low;stop_not_below_secondary_entry
+2026-11-27,JPM,hold,Watch,45,shadow,pending_entry,316.8,308.0,332.6,1.7955,,,,,,,,,,,,
+2026-11-27,KO,hold,Shakeout watch,55,shadow,pending_entry,96.85,95.8,100.0,3.0,,,,,,,,,,,,
+2026-11-27,LLY,hold,Watch,46,shadow,excluded_plan,1380.78,1380.0,1399.74,24.3077,,,,,,,,,,,,risk_below_min_pct;stop_loss_not_below_entry_low;stop_not_below_secondary_entry
+2026-11-27,MSFT,hold,Watch,48,shadow,pending_entry,491.19,485.0,514.56,3.7754,,,,,,,,,,,,
+2026-11-27,NVDA,hold,Watch,48,shadow,pending_entry,145.5,144.5,151.7,6.2,,,,,,,,,,,,
+2026-11-27,XOM,hold,Watch,45,shadow,excluded_plan,158.68,157.5,165.81,6.0424,,,,,,,,,,,,stop_loss_not_below_entry_low;stop_not_below_secondary_entry
