@@ -143,6 +143,20 @@ class TestPipelineSingleStockNotify(unittest.TestCase):
         _, kwargs = pipeline._send_notifications.call_args
         self.assertTrue(kwargs["skip_push"])
 
+    def test_run_writes_paper_ledger_line_as_each_stock_finishes(self):
+        pipeline = self._build_batch_pipeline()
+        pipeline.process_single_stock = MagicMock(
+            side_effect=lambda code, **_: _make_result(code, success=(code != "600519"))
+        )
+        with patch("src.core.pipeline.append_ledger_records") as ledger:
+            pipeline.run(stock_codes=["000001", "600519"], dry_run=False, send_notification=False)
+        # One call per successful stock (failed results are not recorded).
+        self.assertEqual([[r.code for r in c.args[0]] for c in ledger.call_args_list], [["000001"]])
+
+        with patch("src.core.pipeline.append_ledger_records") as ledger_dry:
+            pipeline.run(stock_codes=["000001"], dry_run=True, send_notification=False)
+        ledger_dry.assert_not_called()
+
     def test_process_single_stock_direct_path_keeps_notify_compatibility(self):
         pipeline = StockAnalysisPipeline.__new__(StockAnalysisPipeline)
         pipeline.fetch_and_save_stock_data = MagicMock(return_value=(True, None))

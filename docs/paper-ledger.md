@@ -6,8 +6,10 @@ have performed before any real money is committed.
 ## How it works
 
 - `src/services/paper_ledger.py` appends one JSON line per analysed stock to the
-  file named by `PAPER_LEDGER_FILE` after each run (`main.py`, skipped with
-  `--dry-run`). Unset → disabled. Write errors are logged and never fail the run.
+  file named by `PAPER_LEDGER_FILE` as soon as each stock finishes
+  (`StockAnalysisPipeline.run`, skipped with `--dry-run`), so a later timeout
+  does not lose finished stocks. Unset → disabled. Write errors are logged and
+  never fail the run.
 - Only data known when the report was generated is recorded (no look-ahead):
   session date, decision/action/advice, score, confidence, price, ideal and
   secondary entry, stop-loss, target, risk/reward from the ideal entry, entry
@@ -22,6 +24,9 @@ have performed before any real money is committed.
 `paper-ledger/` (optional, `continue-on-error`). When it exists the analysis step
 sets `PAPER_LEDGER_FILE=paper-ledger/signals.jsonl` and a final step commits and
 pushes new lines to that branch. Without the branch nothing changes.
+`ANALYSIS_TIMEOUT_MINUTES` limits the analysis step (the job has a 90-minute
+cap), so when the analysis times out the push step still runs and the lines
+already written are kept.
 
 The job needs `permissions: contents: write`. GitHub cannot scope that to one
 branch; protect `main` with a branch rule if direct pushes must be blocked.

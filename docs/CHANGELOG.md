@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- [改进] 主模型过载/限流时的韧性（2026-12-01 Gemini 503/429 导致整轮超时、当日结果丢失）：429 区分按日配额（不重试，本次运行余下个股直接用备用模型）与按分钟限流（只重试 1 次，采用服务端 `retry in Xs` 提示）；新增 `LLM_RETRY_BUDGET_MINUTES`（默认 15 分钟）重试时间预算，用尽后直接切换备用模型；纸面交易台账改为每只股票完成即写入；GitHub Actions 中 `ANALYSIS_TIMEOUT_MINUTES` 改为限制分析步骤（作业上限 90 分钟），超时后仍会推送已写入的台账。
+
 - [修复] 盘前/非交易日分析：若已存储的“今日”K线正是最近一个已收盘交易日（`effective_daily_bar_date`），不再用实时行情覆盖，避免把上一交易日的价格标成当天日期并标记为估算；报告显示“上一完整交易日行情”。已存储K线更早时仍按原逻辑覆盖。
 
 - [修复] 分析上下文技术面状态：今日K线被实时行情覆盖时，若阶段上下文明确 `is_partial_bar=false`（盘后/盘前，所属交易日已收盘），技术面不再标记为 `partial`，改为 `available` 并附 `realtime_overlay_completed_session` 提示；盘中或状态未知时仍保持 `partial`。

@@ -9,13 +9,16 @@ from unittest.mock import patch
 
 import pytest
 
+import src.analyzer as analyzer_module
 from src.analyzer import (
     AnalysisResult,
     GeminiAnalyzer,
     _is_transient_llm_error,
+    _llm_error_kind,
+    _retry_after_seconds,
     apply_llm_fallback_notice,
 )
-from src.config import Config, parse_llm_transient_retry_delays
+from src.config import Config, parse_llm_retry_budget_minutes, parse_llm_transient_retry_delays
 
 RESPONSE = json.dumps(
     {"sentiment_score": 60, "trend_prediction": "Sideways", "operation_advice": "Watch", "analysis_summary": "ok"}
@@ -30,9 +33,12 @@ OVERLOAD = RuntimeError(
 def _hmac_env(monkeypatch):
     monkeypatch.setenv("LLM_USAGE_HMAC_SECRET", "test-secret")
     monkeypatch.setenv("LLM_USAGE_HMAC_KEY_VERSION", "test-v1")
+    analyzer_module._DAILY_QUOTA_EXHAUSTED.clear()
+    yield
+    analyzer_module._DAILY_QUOTA_EXHAUSTED.clear()
 
 
-def _analyzer(delays):
+def _analyzer(delays, budget=0.0):
     analyzer = GeminiAnalyzer.__new__(GeminiAnalyzer)
     analyzer._router = None
     analyzer._litellm_available = True
@@ -42,18 +48,19 @@ def _analyzer(delays):
         gemini_request_delay=0,
         report_integrity_enabled=False,
         llm_transient_retry_delays=delays,
+        llm_retry_budget_minutes=budget,
     )
     return analyzer
 
 
-def _run(analyzer, failures_before_success):
+def _run(analyzer, failures_before_success, error=OVERLOAD):
     calls = []
 
     def dispatch(model, kwargs, **_):
         calls.append((model, bool(kwargs.get("stream"))))
         primary_calls = [c for c in calls if c[0] == "primary-route"]
         if model == "primary-route" and len(primary_calls) <= failures_before_success:
-            raise OVERLOAD
+            raise error
         if kwargs.get("stream"):
             raise RuntimeError("stream not used in this test")
         return SimpleNamespace(
@@ -131,3 +138,59 @@ def test_fallback_notice_marks_result() -> None:
 def test_no_notice_without_fallback() -> None:
     result = AnalysisResult(code="AAPL", name="Apple", sentiment_score=50, trend_prediction="x", operation_advice="Watch")
     assert apply_llm_fallback_notice(result) == []
+
+
+# --------------------------------------------------------------------------- quota / budget
+
+RATE_LIMIT = RuntimeError(
+    'litellm.RateLimitError: geminiException - {"error": {"code": 429, "message": "You exceeded your current '
+    'quota, please check your plan and billing details. Please retry in 7.5s.", "status": "RESOURCE_EXHAUSTED"}}'
+)
+DAILY_QUOTA = RuntimeError(
+    'litellm.RateLimitError: geminiException - {"error": {"code": 429, "message": "You exceeded your current '
+    'quota", "status": "RESOURCE_EXHAUSTED", "details": [{"violations": [{"quotaId": '
+    '"GenerateRequestsPerDayPerProjectPerModel-FreeTier"}]}]}}'
+)
+
+
+def test_error_kinds_and_retry_hint() -> None:
+    assert _llm_error_kind(OVERLOAD) == "overloaded"
+    assert _llm_error_kind(RATE_LIMIT) == "rate_limit"
+    assert _llm_error_kind(DAILY_QUOTA) == "quota_daily"
+    assert _llm_error_kind(ValueError("invalid api key")) is None
+    assert _retry_after_seconds(RATE_LIMIT) == 7.5
+    assert _retry_after_seconds(OVERLOAD) is None
+
+
+def test_rate_limit_retries_once_with_provider_hint() -> None:
+    result, calls, sleeps = _run(_analyzer([30.0, 60.0]), failures_before_success=5, error=RATE_LIMIT)
+    assert sleeps == [8.5]  # one retry, hint 7.5 s + 1 s, not 30 + 60
+    assert [c[0] for c in calls].count("primary-route") == 3  # stream, non-stream, one retry
+    assert calls[-1][0] == "backup-route"
+    assert result.llm_fallback is not None
+
+
+def test_daily_quota_skips_retries_and_primary_for_the_rest_of_the_run() -> None:
+    analyzer = _analyzer([30.0, 60.0])
+    result, calls, sleeps = _run(analyzer, failures_before_success=5, error=DAILY_QUOTA)
+    assert sleeps == []
+    assert calls[-1][0] == "backup-route"
+    assert "primary-route" in analyzer_module._DAILY_QUOTA_EXHAUSTED
+    # Next stock in the same run: the primary is not called at all.
+    _, calls2, sleeps2 = _run(analyzer, failures_before_success=0)
+    assert [c[0] for c in calls2] == ["backup-route"] * len(calls2)
+    assert sleeps2 == []
+
+
+def test_spent_retry_budget_falls_back_without_waiting(monkeypatch) -> None:
+    monkeypatch.setattr(analyzer_module, "_PROCESS_START_MONOTONIC", analyzer_module.time.monotonic() - 3600)
+    _, calls, sleeps = _run(_analyzer([30.0, 60.0], budget=15.0), failures_before_success=5)
+    assert sleeps == []
+    assert calls[-1][0] == "backup-route"
+
+
+def test_parse_retry_budget() -> None:
+    assert parse_llm_retry_budget_minutes(None) == 15.0
+    assert parse_llm_retry_budget_minutes("off") == 0.0
+    assert parse_llm_retry_budget_minutes("20") == 20.0
+    assert parse_llm_retry_budget_minutes("abc") == 15.0
