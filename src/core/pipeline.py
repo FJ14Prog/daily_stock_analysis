@@ -56,6 +56,7 @@ from src.analysis_context_pack_overview import render_analysis_context_pack_over
 from src.market_phase_summary import MARKET_PHASE_SUMMARY_KEY, render_market_phase_summary
 from src.action_plan_guardrail import apply_action_plan_guardrail
 from src.earnings_event_guardrail import apply_earnings_event_notice
+from src.services.paper_ledger import append_ledger_records
 from src.daily_market_context_guardrail import apply_daily_market_context_guardrail
 from src.agent.final_explanation import (
     PipelineActionAdjustment,
@@ -3719,6 +3720,10 @@ class StockAnalysisPipeline:
                     result = future.result()
                     if result and result.success:
                         results.append(result)
+                        if not dry_run:
+                            # Paper ledger line as soon as the stock is done, so a
+                            # later timeout (e.g. LLM overload) does not lose it.
+                            append_ledger_records([result])
                         if single_stock_notify and send_notification and not dry_run:
                             self._send_single_stock_notification(
                                 result,

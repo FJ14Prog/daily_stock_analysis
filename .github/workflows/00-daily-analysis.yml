@@ -77,8 +77,9 @@ jobs:
     # contents: write is only used to push the optional paper-ledger branch.
     permissions:
       contents: write
-    # 添加超时限制，防止任务卡死
-    timeout-minutes: ${{ fromJSON(vars.ANALYSIS_TIMEOUT_MINUTES || '30') }}
+    # Job-level safety cap. ANALYSIS_TIMEOUT_MINUTES limits the analysis step
+    # itself, so after a timeout the paper ledger push (if: always()) still runs.
+    timeout-minutes: 90
     
     steps:
       - name: Random start delay
@@ -112,6 +113,7 @@ jobs:
           mkdir -p data logs reports
       
       - name: Run stock analysis
+        timeout-minutes: ${{ fromJSON(vars.ANALYSIS_TIMEOUT_MINUTES || '30') }}
         env:
           # ==========================================
           # AI 配置
