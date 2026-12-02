@@ -279,6 +279,23 @@ def parse_llm_retry_budget_minutes(raw: Optional[str]) -> float:
     return max(0.0, min(value, 600.0))
 
 
+def parse_llm_request_timeout_seconds(raw: Optional[str]) -> float:
+    """Parse LLM_REQUEST_TIMEOUT_SECONDS; unset → 180, "0"/"off" → provider default."""
+    if raw is None or not str(raw).strip():
+        return 180.0
+    text = str(raw).strip().lower()
+    if text in {"0", "off", "false", "none", "no"}:
+        return 0.0
+    try:
+        value = float(text)
+    except ValueError:
+        logger.warning("Invalid LLM_REQUEST_TIMEOUT_SECONDS %r; using 180", raw)
+        return 180.0
+    if value <= 0:
+        return 0.0
+    return max(30.0, min(value, 1800.0))
+
+
 def parse_env_int(
     value: Optional[str],
     default: int,
@@ -1064,6 +1081,8 @@ class Config:
     # Waits (seconds) before re-trying the primary model on 503/429 overload, before any fallback model
     llm_transient_retry_delays: List[float] = field(default_factory=lambda: [30.0, 60.0])
     llm_retry_budget_minutes: float = 15.0
+    # Per-call LLM request timeout in seconds (0 = provider default, 600 s in LiteLLM).
+    llm_request_timeout_seconds: float = 180.0
 
     # Unified temperature for all LLM calls (LLM_TEMPERATURE); legacy per-provider temps are fallback only
     llm_temperature: float = 0.7
@@ -1998,6 +2017,7 @@ class Config:
             litellm_fallback_models=litellm_fallback_models,
             llm_transient_retry_delays=parse_llm_transient_retry_delays(os.getenv('LLM_TRANSIENT_RETRY_DELAYS')),
             llm_retry_budget_minutes=parse_llm_retry_budget_minutes(os.getenv('LLM_RETRY_BUDGET_MINUTES')),
+            llm_request_timeout_seconds=parse_llm_request_timeout_seconds(os.getenv('LLM_REQUEST_TIMEOUT_SECONDS')),
             llm_temperature=resolve_unified_llm_temperature(litellm_model),
             litellm_config_path=litellm_config_path,
             llm_models_source=llm_models_source,

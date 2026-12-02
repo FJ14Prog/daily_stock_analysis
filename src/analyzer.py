@@ -3800,6 +3800,12 @@ Output strictly in the following JSON format. This is a complete Decision Dashbo
         )
         requested_temperature = generation_config.get('temperature', 0.7)
         requested_timeout = generation_config.get("timeout")
+        if requested_timeout in (None, ""):
+            # Without an explicit timeout LiteLLM waits up to 600 s on a hung
+            # request; bound it so a stalled call falls back to the next model.
+            default_timeout = getattr(config, "llm_request_timeout_seconds", None)
+            if isinstance(default_timeout, (int, float)) and not isinstance(default_timeout, bool) and default_timeout > 0:
+                requested_timeout = default_timeout
 
         models_to_try = [config.litellm_model] + (config.litellm_fallback_models or [])
         models_to_try = [m for m in models_to_try if m]
