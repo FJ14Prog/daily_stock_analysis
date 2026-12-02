@@ -193,5 +193,68 @@ class TestGetUsMainIndices(unittest.TestCase):
         self.assertEqual(result[0]['code'], 'SPX')
 
 
+def _vix_hist_with_preliminary_next_bar() -> pd.DataFrame:
+    """Yahoo ^VIX history in pre-market on 2026-12-01: last row is the next-day preliminary bar."""
+    return pd.DataFrame({
+        'Close': [23.81, 21.96, 20.50],
+        'Open': [24.89, 23.26, 21.90],
+        'High': [27.52, 24.08, 22.10],
+        'Low': [23.81, 21.49, 20.40],
+        'Volume': [0.0, 0.0, 0.0],
+    }, index=pd.DatetimeIndex(['2026-11-27', '2026-11-30', '2026-12-01']).tz_localize('America/New_York'))
+
+
+class TestSessionAlignedIndexBars(unittest.TestCase):
+    """Index bars after the report session (e.g. pre-market VIX) must not be used."""
+
+    def setUp(self):
+        from data_provider.yfinance_fetcher import YfinanceFetcher
+        self.fetcher = YfinanceFetcher()
+
+    def test_drops_bar_after_session_date(self):
+        from datetime import date
+
+        mock_yf = _make_mock_yf(_vix_hist_with_preliminary_next_bar())
+        result = self.fetcher._fetch_yf_ticker_data(
+            mock_yf, '^VIX', 'VIX', 'VIX', session_date=date(2026, 11, 30)
+        )
+        self.assertEqual(result['current'], 21.96)
+        self.assertEqual(result['prev_close'], 23.81)
+        self.assertEqual(result['high'], 24.08)
+        self.assertEqual(result['low'], 21.49)
+        mock_yf.Ticker.return_value.history.assert_called_once_with(period='5d')
+
+    def test_without_session_date_keeps_latest_bar(self):
+        mock_yf = _make_mock_yf(_vix_hist_with_preliminary_next_bar())
+        result = self.fetcher._fetch_yf_ticker_data(mock_yf, '^VIX', 'VIX', 'VIX')
+        self.assertEqual(result['current'], 20.50)
+        mock_yf.Ticker.return_value.history.assert_called_once_with(period='2d')
+
+    def test_returns_none_when_all_bars_after_session(self):
+        from datetime import date
+
+        mock_yf = _make_mock_yf(_vix_hist_with_preliminary_next_bar())
+        result = self.fetcher._fetch_yf_ticker_data(
+            mock_yf, '^VIX', 'VIX', 'VIX', session_date=date(2026, 11, 1)
+        )
+        self.assertIsNone(result)
+
+    @patch('src.core.trading_calendar.resolve_report_date')
+    @patch('data_provider.yfinance_fetcher.get_us_index_yf_symbol')
+    def test_us_indices_use_report_session(self, mock_get_symbol, mock_report_date):
+        from datetime import date
+
+        mock_get_symbol.side_effect = lambda code: ('^VIX', 'VIX') if code == 'VIX' else (None, None)
+        mock_report_date.return_value = date(2026, 11, 30)
+        mock_yf = _make_mock_yf(_vix_hist_with_preliminary_next_bar())
+
+        result = self.fetcher._get_us_main_indices(mock_yf)
+
+        mock_report_date.assert_called_once_with("us")
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0]['current'], 21.96)
+        self.assertAlmostEqual(result[0]['change_pct'], (21.96 - 23.81) / 23.81 * 100)
+
+
 if __name__ == '__main__':
     unittest.main()
