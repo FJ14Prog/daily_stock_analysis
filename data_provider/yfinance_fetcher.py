@@ -16,7 +16,7 @@ YfinanceFetcher - 兜底数据源 (Priority 4)
 
 import csv
 import logging
-from datetime import datetime
+from datetime import date, datetime
 from io import StringIO
 from typing import Optional, List, Dict, Any
 from urllib.error import HTTPError, URLError
@@ -305,7 +305,14 @@ class YfinanceFetcher(BaseFetcher):
 
         return df
 
-    def _fetch_yf_ticker_data(self, yf, yf_code: str, name: str, return_code: str) -> Optional[Dict[str, Any]]:
+    def _fetch_yf_ticker_data(
+        self,
+        yf,
+        yf_code: str,
+        name: str,
+        return_code: str,
+        session_date: Optional[date] = None,
+    ) -> Optional[Dict[str, Any]]:
         """
         通过 yfinance 拉取单个指数/股票的行情数据。
 
@@ -314,15 +321,31 @@ class YfinanceFetcher(BaseFetcher):
             yf_code: yfinance 使用的代码（如 '000001.SS'、'^GSPC'）
             name: 指数显示名称
             return_code: 写入结果 dict 的 code 字段（如 'sh000001'、'SPX'）
+            session_date: 报告所属交易日；给定时丢弃该日之后的 K 线（如盘前 Yahoo
+                已生成的次日 VIX 预备 K 线），保证行情与报告日期一致
 
         Returns:
             行情字典，失败时返回 None
         """
         ticker = yf.Ticker(yf_code)
-        # 取近两日数据以计算涨跌幅
-        hist = ticker.history(period='2d')
+        # 取近两日数据以计算涨跌幅；按交易日截取时多取几天，丢弃未来 K 线后仍有昨收
+        hist = ticker.history(period='5d' if session_date else '2d')
         if hist.empty:
             return None
+        if session_date is not None:
+            bar_dates = [pd.Timestamp(ts).date() for ts in hist.index]
+            keep = [bar_date <= session_date for bar_date in bar_dates]
+            if not all(keep):
+                dropped = [str(d) for d, k in zip(bar_dates, keep) if not k]
+                logger.info(
+                    "[Yfinance] %s: dropped bar(s) %s after session %s",
+                    yf_code,
+                    ",".join(dropped),
+                    session_date,
+                )
+                hist = hist[keep]
+            if hist.empty:
+                return None
         today_row = hist.iloc[-1]
         prev_row = hist.iloc[-2] if len(hist) > 1 else today_row
         price = float(today_row['Close'])
@@ -403,13 +426,20 @@ class YfinanceFetcher(BaseFetcher):
         # 大盘复盘所需核心美股指数
         us_indices = ['SPX', 'IXIC', 'DJI', 'VIX']
         results = []
+        session_date: Optional[date] = None
+        try:
+            from src.core.trading_calendar import resolve_report_date
+
+            session_date = resolve_report_date("us")
+        except Exception as e:
+            logger.warning(f"[Yfinance] 无法确定美股报告交易日，使用最新 K 线: {e}")
         try:
             for code in us_indices:
                 yf_symbol, name = get_us_index_yf_symbol(code)
                 if not yf_symbol:
                     continue
                 try:
-                    item = self._fetch_yf_ticker_data(yf, yf_symbol, name, code)
+                    item = self._fetch_yf_ticker_data(yf, yf_symbol, name, code, session_date=session_date)
                     if item:
                         results.append(item)
                         logger.debug(f"[Yfinance] 获取美股指数 {name} 成功")
