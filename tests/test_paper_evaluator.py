@@ -113,16 +113,42 @@ def test_split_inside_window_excludes_signal() -> None:
     assert row["status"] == "excluded_split"
 
 
-def test_watch_with_valid_plan_is_shadow_and_without_plan_is_skipped() -> None:
+def test_watch_plans_shadow_excluded_or_skipped() -> None:
     bars = _bars([(103, 104, 99.5, 102), (102, 111, 101, 110)])
     assert evaluate_signal(_signal("hold"), bars, config=ZERO_COST)["group"] == "shadow"
-    incoherent = _signal("hold", ideal=100, stop=101, target=110)
-    assert evaluate_signal(incoherent, bars, config=ZERO_COST)["status"] == "no_plan"
+    # Levels present but out of order: counted as an incoherent plan, not hidden as no_plan.
+    incoherent = evaluate_signal(_signal("hold", ideal=100, stop=101, target=110), bars, config=ZERO_COST)
+    assert incoherent["group"] == "shadow"
+    assert incoherent["status"] == "excluded_plan"
+    assert "stop_not_below_entry" in incoherent["plan_issues"]
+    # No entry level at all (e.g. "N/A"): still no_plan.
+    missing = _signal("hold", ideal=None, stop=471.0, target=488.3)
+    assert evaluate_signal(missing, bars, config=ZERO_COST)["status"] == "no_plan"
+
+
+def test_real_jpm_watch_plan_with_stop_above_price_is_excluded() -> None:
+    # 2026-12-01 JPM: entry 320.64 / secondary 320.47 / stop 331.07 / target 355.36.
+    jpm = _signal("hold", ideal=320.64, stop=331.07, target=355.36, secondary_buy=320.47,
+                  plan_violations=["stop_loss_not_below_entry_high", "hold_stop_loss_at_or_above_current_price"])
+    row = evaluate_signal(jpm, _bars([(324, 326, 322, 324)] * 5), config=ZERO_COST)
+    assert row["status"] == "excluded_plan"
+    assert row["plan_issues"] == [
+        "risk_below_min_pct",
+        "stop_loss_not_below_entry_high",
+        "stop_not_below_entry",
+        "stop_not_below_secondary_entry",
+    ]
+    assert row["r_multiple"] is None
 
 
 def test_invalid_buy_plan() -> None:
-    row = evaluate_signal(_signal(stop=100.0), _bars([(100, 101, 99, 100)] * 5), config=ZERO_COST)
-    assert row["status"] == "invalid_plan"
+    bars = _bars([(100, 101, 99, 100)] * 5)
+    row = evaluate_signal(_signal(stop=100.0), bars, config=ZERO_COST)
+    assert row["status"] == "excluded_plan"
+    assert "stop_not_below_entry" in row["plan_issues"]
+    row = evaluate_signal(_signal(target=99.0), bars, config=ZERO_COST)
+    assert row["status"] == "excluded_plan" and "target_not_above_entry" in row["plan_issues"]
+    assert evaluate_signal(_signal(target=None), bars, config=ZERO_COST)["status"] == "invalid_plan"
 
 
 def test_sell_direction_check() -> None:

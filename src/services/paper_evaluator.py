@@ -18,6 +18,8 @@ per-ticker daily bars. Rules (see docs/paper-ledger.md):
   ``excluded_plan``): structural action-plan violations recorded by the
   guardrail, a stop not below the secondary entry, or a risk (ideal - stop)
   below ``min_risk_pct`` of the entry, which would inflate R multiples.
+  Plans whose levels are present but out of order (stop >= entry or target
+  <= entry) are also reported as ``excluded_plan``, for buy and hold alike.
 """
 
 from __future__ import annotations
@@ -96,7 +98,9 @@ def classify(record: Mapping[str, Any]) -> Optional[str]:
         return GROUP_BUY
     if decision == "sell":
         return GROUP_DIRECTION
-    if decision == "hold" and _valid_plan(record):
+    if decision == "hold" and _has_plan_levels(record):
+        # Hold/watch with an incoherent plan stays in the shadow group and is
+        # reported as excluded_plan (not hidden as no_plan).
         return GROUP_SHADOW
     return None
 
@@ -149,7 +153,11 @@ def evaluate_signal(
         return _evaluate_direction(row, forward, config, split_days, session)
 
     if not _valid_plan(record):
-        row["status"] = "invalid_plan"
+        if _has_plan_levels(record):
+            row["status"] = "excluded_plan"
+            row["plan_issues"] = sorted(set(plan_quality_issues(record, config)) | set(_ordering_issues(record)))
+        else:
+            row["status"] = "invalid_plan"
         return row
     ideal = float(record["ideal_buy"])
     stop = float(record["stop_loss"])
@@ -364,6 +372,27 @@ def _valid_plan(record: Mapping[str, Any]) -> bool:
     except (TypeError, ValueError):
         return False
     return all(math.isfinite(v) and v > 0 for v in (ideal, stop, target)) and stop < ideal < target
+
+
+def _has_plan_levels(record: Mapping[str, Any]) -> bool:
+    """Entry, stop and target are all positive numbers (ordering not checked)."""
+    return all(
+        _optional_float(record.get(key)) is not None for key in ("ideal_buy", "stop_loss", "take_profit")
+    )
+
+
+def _ordering_issues(record: Mapping[str, Any]) -> List[str]:
+    ideal = _optional_float(record.get("ideal_buy"))
+    stop = _optional_float(record.get("stop_loss"))
+    target = _optional_float(record.get("take_profit"))
+    if ideal is None or stop is None or target is None:
+        return []
+    issues = []
+    if stop >= ideal:
+        issues.append("stop_not_below_entry")
+    if target <= ideal:
+        issues.append("target_not_above_entry")
+    return issues
 
 
 def _optional_float(value: Any) -> Optional[float]:
