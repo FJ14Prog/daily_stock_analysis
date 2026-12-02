@@ -147,6 +147,24 @@ class AnalyzerNewsPromptTestCase(unittest.TestCase):
         self.assertIn("支撑/压力位", prompt)
         self.assertIn("洗盘观察", prompt)
 
+    def test_analysis_prompt_requires_coherent_action_plan_levels(self) -> None:
+        for legacy in (False, True):
+            for language, heading, ordering in (
+                ("zh", "作战计划价位一致性", "止损位 < 次优买入点 ≤ 理想买入点 < 目标位"),
+                ("en", "Action Plan Price Coherence", "stop_loss < secondary_buy ≤ ideal_buy < take_profit"),
+            ):
+                with self.subTest(legacy=legacy, language=language):
+                    with patch.object(GeminiAnalyzer, "_init_litellm", return_value=None):
+                        analyzer = GeminiAnalyzer(
+                            skill_instructions="",
+                            default_skill_policy="",
+                            use_legacy_default_prompt=legacy,
+                        )
+                    prompt = analyzer._get_analysis_system_prompt(language, stock_code="AAPL")
+                    self.assertIn(heading, prompt)
+                    self.assertIn(ordering, prompt)
+                    self.assertIn("0.5%", prompt)
+
     def test_analysis_prompt_score_scale_splits_reduce_and_sell_bands(self) -> None:
         for legacy in (False, True):
             with self.subTest(legacy=legacy):

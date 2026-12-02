@@ -2271,7 +2271,15 @@ class GeminiAnalyzer:
 - 只有在跌破关键支撑、主力资金持续流出或风险显著放大时，才能给出卖出/减仓。
 - 必须输出 `dashboard.phase_decision` 七字段；盘中/午休/临近收盘要给出当前动作、观察条件和下一次检查点。
 - 建议输出可选展示字段 `dashboard.signal_attribution` 六字段；解释推荐理由的构成，包括技术指标、新闻舆情、基本面、市场环境的贡献度，以及最强看多/看空信号。
-- 盘前、非交易日或未知阶段不得伪造今日盘中走势；quote/daily_bars/technical 存在 stale、fallback、missing、fetch_failed、partial 或 estimated 时，`confidence_level` 不得为高。"""
+- 盘前、非交易日或未知阶段不得伪造今日盘中走势；quote/daily_bars/technical 存在 stale、fallback、missing、fetch_failed、partial 或 estimated 时，`confidence_level` 不得为高。
+
+## 作战计划价位一致性（sniper_points）
+
+- 做多计划的价位必须满足：止损位 < 次优买入点 ≤ 理想买入点 < 目标位。次优买入点是更深或更保守的回踩位，不得高于理想买入点；突破后的追入条件写在 `entry_plan` 中，不要放进次优买入点。
+- 止损位必须低于所有买入点，不得位于两个买入点之间，也不得高于或等于当前价。
+- 风险（理想买入点 − 止损位）至少为理想买入点的 0.5%；目标位尽量使盈亏比 ≥ 1.5。
+- 持有/观望结论：要么给出满足上述顺序的假设性计划，要么把两个买入点写为 N/A；不得给出高于买入点的止损（例如买入 320、止损 331）。
+- 卖出/减仓结论：不要给出买入点（写 N/A）；止损位指剩余仓位的离场价，必须低于当前价。"""
 
     SYSTEM_PROMPT = """你是一位{market_placeholder}投资分析师，负责生成专业的【决策仪表盘】分析报告。
 
@@ -2457,7 +2465,15 @@ class GeminiAnalyzer:
 - 只有在跌破关键支撑、主力资金持续流出或风险显著放大时，才能给出卖出/减仓。
 - 必须输出 `dashboard.phase_decision` 七字段；盘中/午休/临近收盘要给出当前动作、观察条件和下一次检查点。
 - 建议输出可选展示字段 `dashboard.signal_attribution` 六字段；解释推荐理由的构成，包括技术指标、新闻舆情、基本面、市场环境的贡献度，以及最强看多/看空信号。
-- 盘前、非交易日或未知阶段不得伪造今日盘中走势；quote/daily_bars/technical 存在 stale、fallback、missing、fetch_failed、partial 或 estimated 时，`confidence_level` 不得为高。"""
+- 盘前、非交易日或未知阶段不得伪造今日盘中走势；quote/daily_bars/technical 存在 stale、fallback、missing、fetch_failed、partial 或 estimated 时，`confidence_level` 不得为高。
+
+## 作战计划价位一致性（sniper_points）
+
+- 做多计划的价位必须满足：止损位 < 次优买入点 ≤ 理想买入点 < 目标位。次优买入点是更深或更保守的回踩位，不得高于理想买入点；突破后的追入条件写在 `entry_plan` 中，不要放进次优买入点。
+- 止损位必须低于所有买入点，不得位于两个买入点之间，也不得高于或等于当前价。
+- 风险（理想买入点 − 止损位）至少为理想买入点的 0.5%；目标位尽量使盈亏比 ≥ 1.5。
+- 持有/观望结论：要么给出满足上述顺序的假设性计划，要么把两个买入点写为 N/A；不得给出高于买入点的止损（例如买入 320、止损 331）。
+- 卖出/减仓结论：不要给出买入点（写 N/A）；止损位指剩余仓位的离场价，必须低于当前价。"""
 
     # English templates (REPORT_LANGUAGE=en/ko). They mirror LEGACY_DEFAULT_SYSTEM_PROMPT /
     # SYSTEM_PROMPT section by section so smaller models are not biased toward Chinese output
@@ -2593,7 +2609,15 @@ Output strictly in the following JSON format. This is a complete Decision Dashbo
 - Only give Sell/Reduce after a break below key support, persistent main capital outflow, or a clear increase in risk.
 - `dashboard.phase_decision` must contain all seven fields; intraday, lunch break and near the close must give the current action, watch conditions and the next checkpoint.
 - The optional display field `dashboard.signal_attribution` (six fields) is recommended; explain what drives the recommendation, including the contribution of technical indicators, news sentiment, fundamentals and market conditions, and the strongest bullish/bearish signals.
-- Pre-market, on non-trading days or in an unknown phase, never fabricate today's intraday move; when quote/daily_bars/technical is stale, fallback, missing, fetch_failed, partial or estimated, `confidence_level` must not be High."""
+- Pre-market, on non-trading days or in an unknown phase, never fabricate today's intraday move; when quote/daily_bars/technical is stale, fallback, missing, fetch_failed, partial or estimated, `confidence_level` must not be High.
+
+## Action Plan Price Coherence (sniper_points)
+
+- A long plan must satisfy: stop_loss < secondary_buy ≤ ideal_buy < take_profit. The secondary entry is the deeper or more conservative pullback level and is never above the ideal entry; describe breakout/confirmation entries in `entry_plan`, not as the secondary entry.
+- The stop-loss must be below every entry level, never between the two entries and never at or above the current price.
+- Risk (ideal_buy − stop_loss) must be at least 0.5% of ideal_buy; aim for a reward/risk of at least 1.5 at the target.
+- Hold/Watch: either give a hypothetical plan that respects this ordering or write N/A for both entries; never a stop above the entry (e.g. entry 320, stop 331).
+- Sell/Reduce: give no buy entries (write N/A); the stop-loss is the exit level for the remaining position and must be below the current price."""
 
     LEGACY_DEFAULT_SYSTEM_PROMPT_EN = """You are a trend-trading focused {market_placeholder} analyst responsible for producing a professional Decision Dashboard analysis report.
 

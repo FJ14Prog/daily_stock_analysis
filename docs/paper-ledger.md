@@ -87,7 +87,10 @@ Rules (defaults; override with repository variables
   not above the entries, stop within 0.5 % of an entry), a stop not below a
   lower secondary entry, or a risk (ideal − stop) under 0.5 % of the entry.
   Such plans would produce meaningless or inflated R multiples; the summary
-  shows how many were excluded per group.
+  shows how many were excluded per group. Plans whose levels are all present
+  but out of order (`stop_not_below_entry`, `target_not_above_entry`) are also
+  `excluded_plan` — for Watch/Hold they count in the shadow group instead of
+  being hidden as `no_plan`, which is now only used when a level is missing.
 - Summary per group: signals, closed, open, fill rate, win rate, expectancy
   (R), average net return, max drawdown of cumulative R, buy-and-hold of the
   same stock and SPY over the same window, exit breakdown; flagged when fewer
