@@ -162,6 +162,45 @@ def _retry_after_seconds(exc: BaseException) -> Optional[float]:
         return None
 
 
+_STREAM_TIMEOUT_PROVIDERS = ("gemini", "vertex_ai", "vertex_ai_beta")
+_STREAM_HTTP_CLIENTS: Dict[float, Any] = {}
+
+
+def _stream_http_client(model: Optional[str], provider: Optional[str], timeout: Any) -> Any:
+    """HTTP client carrying the request timeout for Gemini streaming calls.
+
+    LiteLLM's synchronous Gemini streaming path builds a default ``HTTPHandler``
+    and ignores the per-request ``timeout`` (observed 2026-12-03: streamed calls
+    connected with timeout=6000 s and one waited 450 s for response headers).
+    Passing an explicit client makes the timeout apply. Returns None when not
+    applicable, leaving LiteLLM's behaviour unchanged.
+    """
+    try:
+        seconds = float(timeout)
+    except (TypeError, ValueError):
+        return None
+    if seconds <= 0:
+        return None
+    provider_name = str(provider or "").lower()
+    model_name = str(model or "").lower()
+    if provider_name not in _STREAM_TIMEOUT_PROVIDERS and not model_name.startswith(
+        tuple(f"{name}/" for name in _STREAM_TIMEOUT_PROVIDERS)
+    ):
+        return None
+    client = _STREAM_HTTP_CLIENTS.get(seconds)
+    if client is None:
+        try:
+            import httpx
+            from litellm.llms.custom_httpx.http_handler import HTTPHandler
+
+            client = HTTPHandler(timeout=httpx.Timeout(seconds, connect=min(seconds, 10.0)))
+        except Exception as exc:  # pragma: no cover - depends on the installed LiteLLM
+            logger.debug("[LiteLLM] stream timeout client unavailable: %s", exc)
+            return None
+        _STREAM_HTTP_CLIENTS[seconds] = client
+    return client
+
+
 def _retry_budget_exhausted(budget_minutes: float) -> bool:
     if not budget_minutes or budget_minutes <= 0:
         return False
@@ -3954,6 +3993,10 @@ Output strictly in the following JSON format. This is a complete Decision Dashbo
                 _stream_usage: Dict[str, Any] = {}
 
                 if model_stream:
+                    stream_call_kwargs = {**call_kwargs, "stream": True}
+                    stream_client = _stream_http_client(model, usage_provider, call_kwargs.get("timeout"))
+                    if stream_client is not None and "client" not in stream_call_kwargs:
+                        stream_call_kwargs["client"] = stream_client
                     try:
                         stream_response = call_litellm_with_param_recovery(
                             lambda kwargs: self._dispatch_litellm_completion(
@@ -3964,7 +4007,7 @@ Output strictly in the following JSON format. This is a complete Decision Dashbo
                                 router_model_names=router_model_names,
                             ),
                             model=model,
-                            call_kwargs={**call_kwargs, "stream": True},
+                            call_kwargs=stream_call_kwargs,
                             model_list=recovery_model_list,
                             cache_recovery=False,
                             logger=logger,
