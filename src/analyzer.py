@@ -190,15 +190,19 @@ def _stream_http_client(model: Optional[str], provider: Optional[str], timeout: 
     client = _STREAM_HTTP_CLIENTS.get(seconds)
     if client is None:
         try:
-            import httpx
-            from litellm.llms.custom_httpx.http_handler import HTTPHandler
-
-            client = HTTPHandler(timeout=httpx.Timeout(seconds, connect=min(seconds, 10.0)))
+            client = _build_stream_http_client(seconds)
         except Exception as exc:  # pragma: no cover - depends on the installed LiteLLM
             logger.debug("[LiteLLM] stream timeout client unavailable: %s", exc)
             return None
         _STREAM_HTTP_CLIENTS[seconds] = client
     return client
+
+
+def _build_stream_http_client(seconds: float) -> Any:
+    import httpx
+    from litellm.llms.custom_httpx.http_handler import HTTPHandler
+
+    return HTTPHandler(timeout=httpx.Timeout(seconds, connect=min(seconds, 10.0)))
 
 
 def _retry_budget_exhausted(budget_minutes: float) -> bool:

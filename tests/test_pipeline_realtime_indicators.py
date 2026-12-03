@@ -665,6 +665,59 @@ class TestEnhanceContextRealtimeOverride(unittest.TestCase):
         self.assertEqual(quote.amplitude, 5.05)
         self.assertFalse(ticker.history.call_args.kwargs["auto_adjust"])
 
+    def _us_after_close_ticker(self, history: pd.DataFrame) -> MagicMock:
+        # 2026-12-02 20:11 ET: fast_info.previous_close is not the regular
+        # previous close (352.17 instead of 351.19).
+        ticker = MagicMock()
+        ticker.fast_info = SimpleNamespace(
+            lastPrice=350.95,
+            previousClose=352.17,
+            open=352.005,
+            dayHigh=352.305,
+            dayLow=349.46,
+            lastVolume=30_770_000,
+            marketCap=None,
+        )
+        ticker.history.return_value = history
+        ticker.info = {"shortName": "Apple Inc.", "currency": "USD", "regularMarketPreviousClose": 351.19}
+        return ticker
+
+    def _quote_for(self, ticker: MagicMock):
+        config = SimpleNamespace(enable_realtime_quote=True, realtime_cache_ttl=600)
+        with (
+            patch("yfinance.Ticker", return_value=ticker),
+            patch("src.config.get_config", return_value=config),
+            patch.object(DataFetcherManager, "_utc_now_iso", return_value="2026-12-03T01:11:36+00:00"),
+        ):
+            return DataFetcherManager(fetchers=[YfinanceFetcher()]).get_realtime_quote("AAPL")
+
+    def test_yfinance_us_quote_tolerates_incomplete_session_row(self) -> None:
+        history = pd.DataFrame(
+            [
+                {"Open": 359.05, "High": 359.44, "Low": 352.11, "Close": 354.00, "Volume": 62214900},
+                {"Open": 350.99, "High": 351.72, "Low": 348.45, "Close": 351.19, "Volume": 38480700},
+                {"Open": float("nan"), "High": 352.31, "Low": 349.46, "Close": 350.95, "Volume": float("nan")},
+            ],
+            index=pd.DatetimeIndex(["2026-11-30", "2026-12-01", "2026-12-02"], tz="America/New_York"),
+        )
+        quote = self._quote_for(self._us_after_close_ticker(history))
+
+        self.assertIsNotNone(quote)
+        self.assertEqual(quote.pre_close, 351.19)
+        self.assertEqual(quote.change_pct, -0.07)
+        self.assertEqual(quote.quote_date, "2026-12-02")
+        self.assertEqual(quote.open_price, 352.005)  # NaN open keeps the fast_info value
+        self.assertEqual(quote.high, 352.31)
+        self.assertEqual(quote.volume, 30_770_000)
+
+    def test_yfinance_us_quote_without_history_uses_regular_previous_close(self) -> None:
+        quote = self._quote_for(self._us_after_close_ticker(pd.DataFrame()))
+
+        self.assertIsNotNone(quote)
+        self.assertEqual(quote.pre_close, 351.19)
+        self.assertEqual(quote.change_pct, -0.07)
+        self.assertIsNone(quote.quote_date)
+
     def test_yfinance_history_override_keeps_unadjusted_previous_close(self) -> None:
         ticker = MagicMock()
         adjusted_history = _make_yfinance_history(
