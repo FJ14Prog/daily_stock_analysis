@@ -254,3 +254,56 @@ def test_timed_out_primary_falls_back_without_retry_waits() -> None:
     assert sleeps == []
     assert seen[-1][0] == "backup-route"
     assert result.llm_fallback == {"configured": "primary-route", "used": "backup-route"}
+
+
+def test_stream_client_only_for_gemini_with_positive_timeout() -> None:
+    from src.analyzer import _stream_http_client
+
+    client = _stream_http_client("gemini/gemini-3.6-flash", None, 180.0)
+    assert client is not None
+    assert client.client.timeout.read == 180.0
+    assert client.client.timeout.connect == 10.0
+    assert _stream_http_client("gemini/gemini-3.6-flash", None, 180.0) is client  # reused
+    assert _stream_http_client("route-alias", "gemini", 120) is not None
+    assert _stream_http_client("openai/gpt-4o-mini", "openai", 180.0) is None
+    assert _stream_http_client("gemini/gemini-3.6-flash", None, None) is None
+    assert _stream_http_client("gemini/gemini-3.6-flash", None, 0) is None
+
+
+def test_gemini_stream_call_carries_timeout_client() -> None:
+    analyzer = GeminiAnalyzer.__new__(GeminiAnalyzer)
+    analyzer._router = None
+    analyzer._litellm_available = True
+    analyzer._config_override = Config(
+        litellm_model="gemini/gemini-3.6-flash",
+        litellm_fallback_models=[],
+        gemini_api_keys=["test-key-1234567890"],
+        gemini_request_delay=0,
+        report_integrity_enabled=False,
+        llm_transient_retry_delays=[],
+        llm_request_timeout_seconds=150.0,
+    )
+    seen = []
+
+    def dispatch(model, kwargs, **_):
+        seen.append(dict(kwargs))
+        if kwargs.get("stream"):
+            raise RuntimeError("stream not used in this test")
+        return SimpleNamespace(
+            model=model, usage=None,
+            choices=[SimpleNamespace(message=SimpleNamespace(content=RESPONSE))],
+        )
+
+    with patch.object(analyzer, "_dispatch_litellm_completion", side_effect=dispatch), \
+         patch.object(analyzer, "_get_analysis_system_prompt", return_value="system"), \
+         patch.object(analyzer, "_get_skill_prompt_sections", return_value=(None, None, True)), \
+         patch.object(analyzer, "_format_prompt", return_value="prompt"), \
+         patch("src.analyzer.time.sleep"):
+        analyzer.analyze({"code": "AAPL", "stock_name": "Apple"})
+
+    stream_calls = [kw for kw in seen if kw.get("stream")]
+    plain_calls = [kw for kw in seen if not kw.get("stream")]
+    assert stream_calls and plain_calls
+    assert stream_calls[0]["timeout"] == 150.0
+    assert stream_calls[0]["client"].client.timeout.read == 150.0
+    assert "client" not in plain_calls[0] and plain_calls[0]["timeout"] == 150.0

@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- [修复] LLM 请求超时对流式调用生效（2026-12-03 运行中 XOM/LLY/KO 的流式请求分别耗时 463/326/522 秒，XOM 等待响应头 450 秒）：LiteLLM 的 Gemini 同步流式路径会新建默认 `HTTPHandler` 而忽略单次请求的 `timeout`（日志显示连接超时为 6000 秒）；现对 Gemini/Vertex 流式调用传入带 `LLM_REQUEST_TIMEOUT_SECONDS` 超时的 HTTP 客户端，超时后按原逻辑改用非流式请求或备用模型。
+
 - [改进] 作战计划价位一致性：个股分析提示词（中/英，含旧版默认提示词）新增规则，要求做多计划满足 止损位 < 次优买入点 ≤ 理想买入点 < 目标位、止损低于所有买入点且低于现价、风险不少于理想买入点的 0.5%；持有/观望要么给出满足顺序的假设计划，要么买入点写 N/A；卖出/减仓不给买入点。纸面交易评估：价位齐全但顺序错误（`stop_not_below_entry`、`target_not_above_entry`）的计划统一记为 `excluded_plan`（此前持有/观望记为 `no_plan` 被隐藏、买入记为 `invalid_plan`），`no_plan` 仅用于缺少价位的情况。
 
 - [修复] 美股大盘复盘指数行情与报告交易日对齐：盘前运行时 Yahoo 已生成次日 VIX 预备 K 线（如 2026-11-30 报告中 VIX 显示 12-01 的数据），现按 `resolve_report_date("us")` 丢弃报告交易日之后的 K 线，涨跌幅、最高/最低均取自所分析的交易日；盘中运行仍使用当日实时 K 线。
