@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- [测试] 流式超时客户端测试不再依赖真实 LiteLLM：其他测试模块安装的 litellm 桩没有 `HTTPHandler`，按执行顺序会导致 #28 的两个测试失败；改为替换 `_build_stream_http_client`，真实客户端单独测试（无 LiteLLM 时跳过）。
+
+- [修复] 美股盘后行情的昨收与涨跌幅（2026-12-02 报告：AAPL 昨收显示 354.00（两个交易日前）、涨跌幅 −0.35%，实际 351.19、−0.07%，7 只股票均受影响，且错误涨跌幅进入了提示词）：YFinance 实时行情改用 5 日历史并剔除无收盘价的行，当日行的开/高/低/量缺失时保留 fast_info 的值而不是整段放弃历史；历史不可用时美股改用 `regularMarketPreviousClose`，不再使用盘后不可靠的 `fast_info.previous_close`。行情日期因此可确定，流水线会把“昨日”正确切换到上一交易日。
+
 - [修复] LLM 请求超时对流式调用生效（2026-12-03 运行中 XOM/LLY/KO 的流式请求分别耗时 463/326/522 秒，XOM 等待响应头 450 秒）：LiteLLM 的 Gemini 同步流式路径会新建默认 `HTTPHandler` 而忽略单次请求的 `timeout`（日志显示连接超时为 6000 秒）；现对 Gemini/Vertex 流式调用传入带 `LLM_REQUEST_TIMEOUT_SECONDS` 超时的 HTTP 客户端，超时后按原逻辑改用非流式请求或备用模型。
 
 - [改进] 作战计划价位一致性：个股分析提示词（中/英，含旧版默认提示词）新增规则，要求做多计划满足 止损位 < 次优买入点 ≤ 理想买入点 < 目标位、止损低于所有买入点且低于现价、风险不少于理想买入点的 0.5%；持有/观望要么给出满足顺序的假设计划，要么买入点写 N/A；卖出/减仓不给买入点。纸面交易评估：价位齐全但顺序错误（`stop_not_below_entry`、`target_not_above_entry`）的计划统一记为 `excluded_plan`（此前持有/观望记为 `no_plan` 被隐藏、买入记为 `invalid_plan`），`no_plan` 仅用于缺少价位的情况。

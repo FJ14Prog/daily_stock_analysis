@@ -916,27 +916,46 @@ class YfinanceFetcher(BaseFetcher):
                 # history, so use one history response for both values and the
                 # provider timestamp.  regularMarketTime from ticker.info is
                 # not safe: it may belong to a different quote payload.
+                history_applied = False
                 try:
-                    quote_history = ticker.history(period='2d', auto_adjust=False)
+                    quote_history = ticker.history(period='5d', auto_adjust=False)
+                    if isinstance(quote_history, pd.DataFrame) and 'Close' in quote_history.columns:
+                        # Rows without a close (e.g. a half-built bar right
+                        # after the US close) cannot anchor the session.
+                        quote_history = quote_history[quote_history['Close'].notna()]
                     if isinstance(quote_history, pd.DataFrame) and len(quote_history) >= 2:
                         today = quote_history.iloc[-1]
                         prev = quote_history.iloc[-2]
-                        required_fields = ('Open', 'High', 'Low', 'Close', 'Volume')
-                        values = [today.get(field) for field in required_fields]
-                        previous_close = prev.get('Close')
-                        if not any(pd.isna(value) for value in values) and not pd.isna(previous_close):
-                            # Keep the selected quote values and their date in
-                            # the same provider response.  This avoids pairing
-                            # an old fast_info daily bar with a newer info time.
-                            price = float(today['Close'])
-                            prev_close = float(previous_close)
+                        # Keep close, previous close and their date in the
+                        # same provider response.  This avoids pairing an old
+                        # fast_info daily bar with a newer info time.  Missing
+                        # open/high/low/volume keep the fast_info values.
+                        price = float(today['Close'])
+                        prev_close = float(prev['Close'])
+                        if not pd.isna(today.get('Open')):
                             open_price = float(today['Open'])
+                        if not pd.isna(today.get('High')):
                             high = float(today['High'])
+                        if not pd.isna(today.get('Low')):
                             low = float(today['Low'])
+                        if not pd.isna(today.get('Volume')):
                             volume = int(today['Volume'])
-                            quote_date = pd.Timestamp(quote_history.index[-1]).date().isoformat()
+                        quote_date = pd.Timestamp(quote_history.index[-1]).date().isoformat()
+                        history_applied = True
                 except Exception:
                     logger.debug("[Yfinance] 无法读取 %s 的行情日期", symbol, exc_info=True)
+                if not history_applied and is_us_symbol:
+                    # fast_info.previous_close is not the regular-session
+                    # previous close after hours (2026-12-03: AAPL 352.17 vs
+                    # 351.19), so prefer the quote payload's regular value.
+                    regular_prev = _safe_float(ticker_info.get('regularMarketPreviousClose'))
+                    if regular_prev is not None and regular_prev > 0:
+                        prev_close = regular_prev
+                    logger.info(
+                        "[Yfinance] %s: daily history unusable for the quote; prev_close from %s",
+                        symbol,
+                        "regularMarketPreviousClose" if regular_prev else "fast_info",
+                    )
 
             # 计算最终行情字段对应的派生指标。fast_info 之后可能被 history
             # 覆盖，不能复用覆盖前的结果。
