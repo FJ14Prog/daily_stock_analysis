@@ -28,7 +28,15 @@ DEFAULT_BLOCKED_DOMAINS: FrozenSet[str] = frozenset({
     "reddit.com",
     "pinterest.com",
     "youtube.com",
+    # Document-sharing libraries, not news.
+    "kuku.baidu.com",
+    "wenku.baidu.com",
 })
+
+# Price/chart pages carry no dated news event (e.g. ``/quote/AAPL``,
+# ``google.com/finance/quote/...``, ``cn.investing.com/indices/us-30-candlestick``).
+_QUOTE_PATH_SEGMENTS = ("quote", "quotes")
+_CHART_PATH_MARKERS = ("candlestick",)
 
 _STANDARD_PORTS = {None, 80, 443}
 
@@ -65,4 +73,10 @@ def low_quality_reason(url: str) -> Optional[str]:
     for domain in blocked_domains():
         if host == domain or host.endswith("." + domain):
             return "blocked_domain"
+    path = parsed.path.lower()
+    segments = [segment for segment in path.split("/") if segment]
+    if any(segment in _QUOTE_PATH_SEGMENTS for segment in segments):
+        return "quote_page"
+    if any(marker in path for marker in _CHART_PATH_MARKERS):
+        return "quote_page"
     return None

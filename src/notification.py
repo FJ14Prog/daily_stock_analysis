@@ -97,6 +97,14 @@ from src.notification_sender import (
 logger = logging.getLogger(__name__)
 
 
+
+def _fmt_price_level(value):
+    """Round raw float price levels for display (e.g. 1376.93994140625 -> 1376.94)."""
+    if isinstance(value, float) and value == value:
+        return f"{value:.2f}"
+    return value
+
+
 def _safe_float(value: Any) -> Optional[float]:
     """Best-effort float conversion; handles `"3.2%"` and `"1,234"` shapes."""
     if value is None:
@@ -1485,13 +1493,13 @@ class NotificationService(
                         report_lines.extend([
                             f"| {labels['price_metrics_label']} | {labels['current_price_label']} |",
                             "|---------|------|",
-                            f"| {labels['current_price_label']} | {price_data.get('current_price', 'N/A')} |",
-                            f"| {labels['ma5_label']} | {price_data.get('ma5', 'N/A')} |",
-                            f"| {labels['ma10_label']} | {price_data.get('ma10', 'N/A')} |",
-                            f"| {labels['ma20_label']} | {price_data.get('ma20', 'N/A')} |",
+                            f"| {labels['current_price_label']} | {_fmt_price_level(price_data.get('current_price', 'N/A'))} |",
+                            f"| {labels['ma5_label']} | {_fmt_price_level(price_data.get('ma5', 'N/A'))} |",
+                            f"| {labels['ma10_label']} | {_fmt_price_level(price_data.get('ma10', 'N/A'))} |",
+                            f"| {labels['ma20_label']} | {_fmt_price_level(price_data.get('ma20', 'N/A'))} |",
                             f"| {labels['bias_ma5_label']} | {price_data.get('bias_ma5', 'N/A')}% {bias_status} |",
-                            f"| {labels['support_level_label']} | {price_data.get('support_level', 'N/A')} |",
-                            f"| {labels['resistance_level_label']} | {price_data.get('resistance_level', 'N/A')} |",
+                            f"| {labels['support_level_label']} | {_fmt_price_level(price_data.get('support_level', 'N/A'))} |",
+                            f"| {labels['resistance_level_label']} | {_fmt_price_level(price_data.get('resistance_level', 'N/A'))} |",
                             "",
                         ])
                     # 量能分析

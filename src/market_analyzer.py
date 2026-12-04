@@ -905,6 +905,7 @@ Focus on index trend, liquidity, and sector rotation to shape the next-session t
         Returns:
             大盘复盘报告文本
         """
+        news = self._dedupe_news_by_title(news)
         backend_error = self._get_analyzer_generation_backend_config_error()
         if backend_error is not None:
             logger.error(
@@ -1319,6 +1320,21 @@ Focus on index trend, liquidity, and sector rotation to shape the next-session t
             review = anchored if anchored != review else f"{review.rstrip()}\n\n{sources_block}\n"
 
         return review
+
+    @classmethod
+    def _dedupe_news_by_title(cls, news: Optional[List]) -> List:
+        """Drop repeated headlines (same story at several URLs) so each [N#] is distinct."""
+        unique: List = []
+        seen = set()
+        for item in news or []:
+            title = cls._get_news_field(item, "title")
+            key = re.sub(r"\W+", " ", str(title or "")).strip().lower()
+            if key and key in seen:
+                continue
+            if key:
+                seen.add(key)
+            unique.append(item)
+        return unique
 
     def _build_news_sources_block(self, news: Optional[List]) -> str:
         """Code-rendered list of the news items given to the model ([N#] = prompt order)."""
