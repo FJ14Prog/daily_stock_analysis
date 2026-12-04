@@ -140,6 +140,22 @@ def test_fallback_notice_marks_result() -> None:
     assert len(result.dashboard["phase_decision"]["data_limitations"]) == 2
 
 
+def test_fallback_notice_explains_capped_confidence() -> None:
+    result = AnalysisResult(
+        code="JPM", name="JPM", sentiment_score=58, trend_prediction="Sideways",
+        operation_advice="Watch", confidence_level="Medium", report_language="en",
+        dashboard={"phase_decision": {"confidence_reason": "Confidence is medium due to pre-market phase."}},
+        llm_fallback={"configured": "gemini/gemini-3.6-flash", "used": "gemini-3.5-flash-lite"},
+    )
+    apply_llm_fallback_notice(result)
+    apply_llm_fallback_notice(result)
+    reason = result.dashboard["phase_decision"]["confidence_reason"]
+    assert reason == (
+        "Capped at Low (fallback model); the model's own assessment follows: "
+        "Confidence is medium due to pre-market phase."
+    )
+
+
 def test_no_notice_without_fallback() -> None:
     result = AnalysisResult(code="AAPL", name="Apple", sentiment_score=50, trend_prediction="x", operation_advice="Watch")
     assert apply_llm_fallback_notice(result) == []

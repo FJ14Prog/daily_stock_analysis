@@ -1023,7 +1023,7 @@ class TestNotificationServiceReportGeneration(unittest.TestCase):
                         )
 
                         self.assertIn(
-                            f"*📋 {expected_label}：daily:AlphaFetcher*",
+                            f"*📋 {expected_label}{'：' if language == 'zh' else ': '}daily:AlphaFetcher*",
                             out,
                         )
 

@@ -357,6 +357,17 @@ def _downgrade_buy(
     core["signal_type"] = {"zh": "🟡持有观望", "ko": "🟡 보유 / 관망"}.get(language, "🟡 Hold / Watch")
     separator = "：" if language == "zh" else ": "
     core["one_sentence"] = f"{advice}{separator}{reason}"
+    # The model's "no position" advice was written for a buy (e.g. "Initiate a
+    # light position"); after the downgrade it must not suggest opening one.
+    position_advice = core.get("position_advice")
+    if isinstance(position_advice, dict):
+        position_advice["no_position"] = {
+            "zh": "暂不建仓：作战计划未通过校验，等待计划修正或新的确认信号。",
+            "ko": "신규 진입 보류: 실행 계획이 검증을 통과하지 못했습니다. 계획 수정이나 새 확인 신호를 기다리세요.",
+        }.get(
+            language,
+            "Do not open a new position: the action plan failed validation; wait for a corrected plan or new confirmation.",
+        )
 
     risk_warning = str(getattr(result, "risk_warning", "") or "")
     if reason not in risk_warning:
