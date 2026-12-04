@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- [改进] 新闻来源与报告展示：来源质量过滤新增行情/图表页（路径含 `quote`/`quotes` 段或 `candlestick`，如 Yahoo `/quote/`、Google Finance、moomoo、cn.investing K 线页）与文库站点（kuku/wenku.baidu.com），这类页面没有带日期的新闻事件（2026-12-03 大盘复盘曾引用）；大盘复盘按标题去重新闻，避免同一报道占用多个 [N#]；邮件“价格指标”表中的现价/均线/支撑/压力保留两位小数（此前出现 `1376.93994140625`）。
+
 - [测试] 流式超时客户端测试不再依赖真实 LiteLLM：其他测试模块安装的 litellm 桩没有 `HTTPHandler`，按执行顺序会导致 #28 的两个测试失败；改为替换 `_build_stream_http_client`，真实客户端单独测试（无 LiteLLM 时跳过）。
 
 - [修复] 美股盘后行情的昨收与涨跌幅（2026-12-02 报告：AAPL 昨收显示 354.00（两个交易日前）、涨跌幅 −0.35%，实际 351.19、−0.07%，7 只股票均受影响，且错误涨跌幅进入了提示词）：YFinance 实时行情改用 5 日历史并剔除无收盘价的行，当日行的开/高/低/量缺失时保留 fast_info 的值而不是整段放弃历史；历史不可用时美股改用 `regularMarketPreviousClose`，不再使用盘后不可靠的 `fast_info.previous_close`。行情日期因此可确定，流水线会把“昨日”正确切换到上一交易日。

@@ -135,7 +135,15 @@ def test_low_quality_reason(monkeypatch) -> None:
     # Exchange filings served as direct PDFs stay.
     assert low_quality_reason("https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0613/example.pdf") is None
     assert low_quality_reason("https://www.benzinga.com/news/1") is None
-    assert low_quality_reason("https://finance.yahoo.com/quote/XOM") is None
+    # Quote/chart pages carry no dated event (2026-12-03 market review cited them).
+    assert low_quality_reason("https://finance.yahoo.com/quote/XOM") == "quote_page"
+    assert low_quality_reason("https://tw.stock.yahoo.com/quote/%5EDJI") == "quote_page"
+    assert low_quality_reason("https://www.google.com/finance/quote/NVDA:NASDAQ") == "quote_page"
+    assert low_quality_reason("https://www.moomoo.com/quote/us?chain_id=1") == "quote_page"
+    assert low_quality_reason("https://cn.investing.com/indices/us-30-candlestick") == "quote_page"
+    assert low_quality_reason("https://kuku.baidu.com/landing/tscp_doc/5ea6") == "blocked_domain"
+    assert low_quality_reason("https://finance.yahoo.com/news/apple-stock-1.html") is None
+    assert low_quality_reason("https://www.cnbc.com/2026/12/02/stock-market-today-live-updates.html") is None
     monkeypatch.setenv("NEWS_SOURCE_BLOCKLIST", "settlementinsight.com, .spam.net")
     assert low_quality_reason("https://settlementinsight.com/apple-charger-lawsuit") == "blocked_domain"
     assert low_quality_reason("https://a.spam.net/x") == "blocked_domain"
@@ -209,3 +217,19 @@ def test_market_review_sources_block_after_news_catalysts() -> None:
     plain = _market_analyzer("en")._inject_data_into_review("## Recap\ntext\n", MarketOverview(date="2026-11-25"), _market_news())
     assert plain.rstrip().endswith("(https://apnews.com/article/stocks%20%28live%29)")
     assert "Sources" not in _market_analyzer("en")._inject_data_into_review(review, MarketOverview(date="2026-11-25"), [])
+
+
+def test_market_review_news_deduped_by_title() -> None:
+    from src.market_analyzer import MarketAnalyzer
+
+    title = "Stock market today: Legendary investor Warren Buffett dies at age 96"
+    news = [
+        {"title": title, "url": "https://finance.yahoo.com/markets/live/a.html"},
+        {"title": title + " ", "url": "https://finance.yahoo.com/markets/live/b.html"},
+        {"title": "Other story", "url": "https://www.cnbc.com/x.html"},
+    ]
+    unique = MarketAnalyzer._dedupe_news_by_title(news)
+    assert [item["url"] for item in unique] == [
+        "https://finance.yahoo.com/markets/live/a.html",
+        "https://www.cnbc.com/x.html",
+    ]
