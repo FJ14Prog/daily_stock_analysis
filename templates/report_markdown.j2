@@ -14,7 +14,7 @@
 {{ e.empty_news_disclosure }}
 {% endif %}
 {% if summary_only and e.result.data_sources and e.result.data_sources|trim %}
-*📋 {{ labels.data_sources_label }}：{{ e.result.data_sources|trim }}*
+*📋 {{ labels.data_sources_label }}{{ labels.colon|default('：') }}{{ e.result.data_sources|trim }}*
 {% endif %}
 {% endfor %}
 
@@ -244,14 +244,14 @@
 {% endif %}
 
 {% if result.data_sources and result.data_sources|trim %}
-*📋 {{ labels.data_sources_label }}：{{ result.data_sources|trim }}*
+*📋 {{ labels.data_sources_label }}{{ labels.colon|default('：') }}{{ result.data_sources|trim }}*
 {% endif %}
 
 ---
 {% endfor %}
 {% endif %}
 
-*{{ labels.generated_at_label }}：{{ report_timestamp }}*
+*{{ labels.generated_at_label }}{{ labels.colon|default('：') }}{{ report_timestamp }}*
 {% if show_llm_model and models_used %}
-*{{ labels.analysis_model_label }}：{{ models_used|join(', ') }}*
+*{{ labels.analysis_model_label }}{{ labels.colon|default('：') }}{{ models_used|join(', ') }}*
 {% endif %}

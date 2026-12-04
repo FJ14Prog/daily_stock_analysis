@@ -489,3 +489,17 @@ def test_sell_position_size_note_still_applies() -> None:
     result = _sell(suggested_position="3/10")
     apply_action_plan_guardrail(result, report_language="en")
     assert result.dashboard["action_plan_validation"]["violations"] == ["position_size_with_non_buy_decision"]
+
+
+def test_downgrade_replaces_no_position_buy_advice() -> None:
+    result = _result(secondary_buy="Secondary buy point: 95.00", stop_loss="Stop-loss: 95.00")
+    result.dashboard["core_conclusion"]["position_advice"] = {
+        "no_position": "Initiate a light position near MA5 support.",
+        "has_position": "Hold.",
+    }
+
+    apply_action_plan_guardrail(result, report_language="en")
+
+    advice = result.dashboard["core_conclusion"]["position_advice"]
+    assert advice["no_position"].startswith("Do not open a new position")
+    assert advice["has_position"] == "Hold."

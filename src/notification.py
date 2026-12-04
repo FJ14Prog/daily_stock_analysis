@@ -447,7 +447,7 @@ class NotificationService(
         data_sources = data_sources.strip()
         if not data_sources:
             return False
-        lines.append(f"*📋 {labels['data_sources_label']}：{data_sources}*")
+        lines.append(f"*📋 {labels['data_sources_label']}{labels.get('colon', '：')}{data_sources}*")
         return True
 
     def generate_aggregate_report(
@@ -969,7 +969,7 @@ class NotificationService(
             f"# 📅 {report_date} {labels['report_title']}",
             "",
             f"> {labels['analyzed_prefix']} **{len(results)}** {labels['stock_unit']} | "
-            f"{labels['generated_at_label']}：{format_report_timestamp('%H:%M:%S')}",
+            f"{labels['generated_at_label']}{labels.get('colon', '：')}{format_report_timestamp('%H:%M:%S')}",
         ]
         self._append_market_status_line(report_lines, results, report_language)
         report_lines.extend(["---", ""])
@@ -1022,9 +1022,9 @@ class NotificationService(
                 report_lines.extend([
                     f"### {emoji} {self._get_display_name(result, report_language)} ({result.code})",
                     "",
-                    f"**{labels['action_advice_label']}：{signal_text}** | "
-                    f"**{labels['score_label']}：{result.sentiment_score}** | "
-                    f"**{labels['trend_label']}：{localize_trend_prediction(result.trend_prediction, report_language)}** | "
+                    f"**{labels['action_advice_label']}{labels.get('colon', '：')}{signal_text}** | "
+                    f"**{labels['score_label']}{labels.get('colon', '：')}{result.sentiment_score}** | "
+                    f"**{labels['trend_label']}{labels.get('colon', '：')}{localize_trend_prediction(result.trend_prediction, report_language)}** | "
                     f"**Confidence：{confidence_stars}**",
                     "",
                 ])
@@ -1149,7 +1149,7 @@ class NotificationService(
         # 底部信息（去除免责声明）
         report_lines.extend([
             "",
-            f"*{labels['generated_at_label']}：{format_report_timestamp()}*",
+            f"*{labels['generated_at_label']}{labels.get('colon', '：')}{format_report_timestamp()}*",
         ])
 
         return "\n".join(report_lines)
@@ -1658,11 +1658,11 @@ class NotificationService(
         # 底部（去除免责声明）
         report_lines.extend([
             "",
-            f"*{labels['generated_at_label']}：{format_report_timestamp()}*",
+            f"*{labels['generated_at_label']}{labels.get('colon', '：')}{format_report_timestamp()}*",
         ])
         models = self._collect_models_used(results)
         if models:
-            report_lines.append(f"*{labels['analysis_model_label']}：{', '.join(models)}*")
+            report_lines.append(f"*{labels['analysis_model_label']}{labels.get('colon', '：')}{', '.join(models)}*")
 
         return "\n".join(report_lines)
 
