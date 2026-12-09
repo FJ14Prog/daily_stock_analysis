@@ -221,7 +221,9 @@ jobs:
     name: desktop-futu-package-macos
     runs-on: macos-15
     needs: [changes, ai-governance]
-    if: needs.changes.outputs.futu_packaging == 'true'
+    # Disabled in this fork: macOS runners are often unavailable (job cancelled
+    # after 15 min) and the desktop app is only used on Windows.
+    if: ${{ false && needs.changes.outputs.futu_packaging == 'true' }}
     steps:
       - name: 📥 Checkout
         uses: actions/checkout@v5
