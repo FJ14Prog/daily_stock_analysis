@@ -550,6 +550,28 @@ class TestEnhanceContextRealtimeOverride(unittest.TestCase):
         self.assertEqual(snapshot["change_amount"], "-250.00")
         self.assertEqual(snapshot["amplitude"], "5.05%")
 
+    def test_volume_ratio_falls_back_to_5d_average_only_after_the_session(self) -> None:
+        trend = self._kr_005930_trend()
+        trend.volume_ratio_5d = 0.6234
+        cases = [
+            (datetime(2026, 11, 13, 17, 30, tzinfo=ZoneInfo("Asia/Seoul")), 0.62, "volume_vs_5d_avg"),
+            (datetime(2026, 11, 13, 11, 0, tzinfo=ZoneInfo("Asia/Seoul")), None, None),
+        ]
+        for now, expected_ratio, expected_source in cases:
+            phase = build_market_phase_context(market="kr", current_time=now).to_dict()
+            with patch("src.core.pipeline.get_market_now", return_value=now):
+                enhanced = self.pipeline._enhance_context(
+                    self._kr_005930_context(),
+                    self._kr_005930_quote(volume_ratio=None),
+                    None,
+                    trend,
+                    stock_name="SamsungElec",
+                    fundamental_context={"status": "not_supported"},
+                    market_phase_context=phase,
+                )
+            self.assertEqual(enhanced["realtime"].get("volume_ratio"), expected_ratio, phase.get("phase"))
+            self.assertEqual(enhanced["realtime"].get("volume_ratio_source"), expected_source)
+
     def test_yfinance_kr_quote_date_reaches_pipeline_through_manager(self) -> None:
         now = datetime(2026, 11, 13, 14, 28, tzinfo=ZoneInfo("Asia/Seoul"))
         phase = build_market_phase_context(market="kr", current_time=now).to_dict()
