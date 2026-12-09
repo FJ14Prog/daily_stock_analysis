@@ -78,7 +78,7 @@ def evaluate(records: Sequence[dict], config: EvalConfig) -> List[dict]:
     signals = dedupe_ledger(records)
     if not signals:
         return []
-    start = min(date.fromisoformat(r["session_date"][:10]) for r in signals) - timedelta(days=5)
+    start = min(date.fromisoformat(r["session_date"][:10]) for r in signals) - timedelta(days=40)  # >= 14 sessions before the first signal for ATR(14)
     benchmark_bars, _ = fetch_bars(BENCHMARK, start)
     cache: Dict[str, Tuple[List[Bar], List[date]]] = {}
     rows = []
