@@ -15,7 +15,7 @@ from src.search_service import BochaSearchProvider, SearchResponse, SearchResult
     (TavilySearchProvider(["test-key"]), {"topic": "news"}),
 ])
 def test_fresh_provider_search_records_retrieval_time(provider, kwargs):
-    response = SearchResponse("test", [SearchResult("title", "snippet", "https://example.test", "test")], "test")
+    response = SearchResponse("test", [SearchResult("title", "snippet", "https://example.test/news/1", "test")], "test")
     before = datetime.now(timezone.utc)
     with patch.object(provider, "_do_search", return_value=response):
         result = provider.search("test", **kwargs)
@@ -30,7 +30,7 @@ def test_search_processing_and_cache_preserve_original_time(published_date):
     service = SearchService(bocha_keys=["test-key"], searxng_public_instances_enabled=False)
     timestamp = "2026-01-02T03:04:05+00:00"
     response = SearchResponse("test", [SearchResult(
-        "贵州茅台 600519 公告", "贵州茅台公司公告", "https://example.test", "test",
+        "贵州茅台 600519 公告", "贵州茅台公司公告", "https://example.test/news/1", "test",
         published_date=published_date, retrieved_at=timestamp,
     )], "test")
     with patch.object(service._providers[0], "_do_search", return_value=response):

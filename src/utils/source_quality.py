@@ -75,6 +75,9 @@ def low_quality_reason(url: str) -> Optional[str]:
             return "blocked_domain"
     path = parsed.path.lower()
     segments = [segment for segment in path.split("/") if segment]
+    if not segments:
+        # Site front page (e.g. ``https://finance.yahoo.com``): no specific story.
+        return "homepage"
     if any(segment in _QUOTE_PATH_SEGMENTS for segment in segments):
         return "quote_page"
     if any(marker in path for marker in _CHART_PATH_MARKERS):

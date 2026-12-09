@@ -142,6 +142,8 @@ def test_low_quality_reason(monkeypatch) -> None:
     assert low_quality_reason("https://www.moomoo.com/quote/us?chain_id=1") == "quote_page"
     assert low_quality_reason("https://cn.investing.com/indices/us-30-candlestick") == "quote_page"
     assert low_quality_reason("https://kuku.baidu.com/landing/tscp_doc/5ea6") == "blocked_domain"
+    assert low_quality_reason("https://finance.yahoo.com") == "homepage"
+    assert low_quality_reason("https://www.cnbc.com/") == "homepage"
     assert low_quality_reason("https://finance.yahoo.com/news/apple-stock-1.html") is None
     assert low_quality_reason("https://www.cnbc.com/2026/12/02/stock-market-today-live-updates.html") is None
     monkeypatch.setenv("NEWS_SOURCE_BLOCKLIST", "settlementinsight.com, .spam.net")

@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- [改进] 来源质量过滤新增网站首页（URL 无路径，如 `https://finance.yahoo.com`，2026-12-08 大盘复盘曾作为 [N3] 引用），这类页面不对应具体报道。
+
 - [改进] 纸面交易周报新增诊断：每组显示已平仓交易相对同期持有同一股票的超额收益（edge vs buy&hold，百分点）与止损距离中位数（以 ATR(14) 计）及止损小于 1 ATR 的计划数量；`evaluations.csv` 新增 `stop_atr` 列；评估脚本为计算 ATR 改为从首个信号前 40 天开始取数。用于判断策略是否优于简单持有，不改变交易模拟规则。
 
 - [改进] 报告一致性：英文/韩文报告的标签冒号不再使用中文全角“：”（如 `Data Sources：`、`Generated At：`，新增标签 `colon`，Markdown 与 Jinja 模板均适用）；备用模型将置信度下调为低时，在“置信度理由”前注明原因（此前仍显示模型原文“Medium”）；行动计划校验把买入降级为观望时，替换“空仓建议”（此前仍显示 “Initiate a light position”）。
