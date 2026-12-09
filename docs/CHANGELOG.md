@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- [改进] 每日分析工作流新增第二个备用定时（周二至周六 09:23 UTC，美股开盘前，guard 在当日会话已入账时跳过），应对 GitHub 定时任务 3–22 小时的延迟与丢失；工作流传入 `NEWS_SOURCE_BLOCKLIST` 仓库变量，可在不改代码的情况下屏蔽低质量新闻域名；本 fork 的 CI 停用 `desktop-futu-package-macos`（macOS 运行器经常不可用，桌面端仅在 Windows 使用）。
+
 - [改进] 来源质量过滤新增网站首页（URL 无路径，如 `https://finance.yahoo.com`，2026-12-08 大盘复盘曾作为 [N3] 引用），这类页面不对应具体报道。
 
 - [改进] 纸面交易周报新增诊断：每组显示已平仓交易相对同期持有同一股票的超额收益（edge vs buy&hold，百分点）与止损距离中位数（以 ATR(14) 计）及止损小于 1 ATR 的计划数量；`evaluations.csv` 新增 `stop_atr` 列；评估脚本为计算 ATR 改为从首个信号前 40 天开始取数。用于判断策略是否优于简单持有，不改变交易模拟规则。

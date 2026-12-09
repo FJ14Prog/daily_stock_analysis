@@ -39,6 +39,8 @@ def test_ledger_has_session(tmp_path: Path) -> None:
         (datetime(2026, 11, 25, 9, 30, tzinfo=timezone.utc), "2026-11-24"),
         # Saturday backup -> Friday session.
         (datetime(2026, 11, 21, 2, 43, tzinfo=timezone.utc), "2026-11-20"),
+        # Second backup before the US open (09:23 UTC Tuesday) -> Monday session.
+        (datetime(2026, 12, 8, 9, 23, tzinfo=timezone.utc), "2026-12-07"),
         # Thanksgiving (2026-11-26) is a holiday -> last session is Wednesday.
         (datetime(2026, 11, 27, 2, 43, tzinfo=timezone.utc), "2026-11-25"),
     ],
@@ -67,7 +69,7 @@ def test_workflow_has_backup_cron_and_guard() -> None:
     workflow = yaml.safe_load(Path(".github/workflows/00-daily-analysis.yml").read_text(encoding="utf-8"))
     triggers = workflow.get("on") or workflow.get(True)
     crons = [item["cron"] for item in triggers["schedule"]]
-    assert crons == ["7 22 * * 1-5", "43 2 * * 2-6"]
+    assert crons == ["7 22 * * 1-5", "43 2 * * 2-6", "23 9 * * 2-6"]
     guard_job = workflow["jobs"]["guard"]
     assert guard_job["outputs"]["skip"] == "${{ steps.check.outputs.skip }}"
     check = {s.get("name"): s for s in guard_job["steps"]}["Check paper ledger for this session"]
