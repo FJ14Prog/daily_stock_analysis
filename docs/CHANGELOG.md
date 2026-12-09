@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- [改进] 纸面交易周报新增诊断：每组显示已平仓交易相对同期持有同一股票的超额收益（edge vs buy&hold，百分点）与止损距离中位数（以 ATR(14) 计）及止损小于 1 ATR 的计划数量；`evaluations.csv` 新增 `stop_atr` 列；评估脚本为计算 ATR 改为从首个信号前 40 天开始取数。用于判断策略是否优于简单持有，不改变交易模拟规则。
+
 - [改进] 报告一致性：英文/韩文报告的标签冒号不再使用中文全角“：”（如 `Data Sources：`、`Generated At：`，新增标签 `colon`，Markdown 与 Jinja 模板均适用）；备用模型将置信度下调为低时，在“置信度理由”前注明原因（此前仍显示模型原文“Medium”）；行动计划校验把买入降级为观望时，替换“空仓建议”（此前仍显示 “Initiate a light position”）。
 
 - [改进] 新闻来源与报告展示：来源质量过滤新增行情/图表页（路径含 `quote`/`quotes` 段或 `candlestick`，如 Yahoo `/quote/`、Google Finance、moomoo、cn.investing K 线页）与文库站点（kuku/wenku.baidu.com），这类页面没有带日期的新闻事件（2026-12-03 大盘复盘曾引用）；大盘复盘按标题去重新闻，避免同一报道占用多个 [N#]；邮件“价格指标”表中的现价/均线/支撑/压力保留两位小数（此前出现 `1376.93994140625`）。

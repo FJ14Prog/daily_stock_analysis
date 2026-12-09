@@ -91,6 +91,10 @@ Rules (defaults; override with repository variables
   but out of order (`stop_not_below_entry`, `target_not_above_entry`) are also
   `excluded_plan` — for Watch/Hold they count in the shadow group instead of
   being hidden as `no_plan`, which is now only used when a level is missing.
+- Diagnostics per group: edge vs buy-and-hold of the same stock over each
+  closed trade's window (percentage points) and the median stop distance in
+  ATR(14) at the signal session, with the count of stops under 1 ATR (CSV
+  column `stop_atr`). They measure the plans; they do not change the rules.
 - Summary per group: signals, closed, open, fill rate, win rate, expectancy
   (R), average net return, max drawdown of cumulative R, buy-and-hold of the
   same stock and SPY over the same window, exit breakdown; flagged when fewer

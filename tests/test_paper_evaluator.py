@@ -265,3 +265,26 @@ def test_summary_counts_and_renders_exclusions() -> None:
     text = render_summary_markdown(summary, as_of="2026-11-28", config=ZERO_COST)
     assert "Excluded (incoherent plan" in text and "Watch/Hold plans (shadow) 1" in text
     assert "stop_not_below_secondary_entry" in rows_to_csv([bad])
+
+
+def test_stop_distance_in_atr_and_edge_vs_buy_hold() -> None:
+    # 15 sessions of history before the signal with a true range of 2.0 each.
+    history = [Bar(SESSION - timedelta(days=20 - i), 100.0, 101.0, 99.0, 100.0) for i in range(15)]
+    forward = _bars([(103, 104, 99.5, 102), (102, 111, 101, 110)] + [(110, 110, 109, 109)] * 3)
+    row = evaluate_signal(_signal("hold"), history + forward, config=ZERO_COST)
+    assert row["stop_atr"] == 2.5  # (100 - 95) / ATR 2.0
+    assert row["status"] == "closed"
+
+    short = evaluate_signal(_signal("hold"), forward, config=ZERO_COST)
+    assert short["stop_atr"] is None  # not enough history: no ATR
+
+    summary = summarize([row, short])
+    shadow = summary["shadow"]
+    assert shadow["median_stop_atr"] == 2.5
+    assert shadow["tight_stops"] == 0 and shadow["stops_measured"] == 1
+    expected_edge = (float(row["return_pct"]) - float(row["benchmark_return_pct"]) + float(short["return_pct"]) - float(short["benchmark_return_pct"])) / 2
+    assert shadow["edge_vs_buy_hold_pct"] == pytest.approx(expected_edge, abs=1e-3)
+    text = render_summary_markdown(summary, as_of="2026-12-12", config=ZERO_COST)
+    assert "**Watch/Hold plans (shadow) diagnostics:** edge vs buy&hold of the same stock" in text
+    assert "median stop distance 2.50 ATR (0/1 plans with the stop under 1 ATR(14))" in text
+    assert "stop_atr" in rows_to_csv([row]).splitlines()[0]

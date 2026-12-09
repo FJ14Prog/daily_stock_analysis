@@ -74,7 +74,7 @@ EVALUATION_FIELDS = (
     "ideal_buy", "stop_loss", "take_profit", "planned_rr",
     "entry_date", "entry_price", "exit_date", "exit_price", "exit_reason", "hold_sessions",
     "return_pct", "r_multiple", "benchmark_return_pct", "spy_return_pct", "direction_correct",
-    "plan_issues",
+    "plan_issues", "stop_atr",
 )
 
 
@@ -163,12 +163,28 @@ def evaluate_signal(
     stop = float(record["stop_loss"])
     target = float(record["take_profit"])
     row["planned_rr"] = round((target - ideal) / (ideal - stop), 4)
+    atr = _atr(bars, session)
+    if atr:
+        row["stop_atr"] = round((ideal - stop) / atr, 4)
     issues = plan_quality_issues(record, config)
     if issues:
         row["status"] = "excluded_plan"
         row["plan_issues"] = issues
         return row
     return _evaluate_trade(row, forward, ideal, stop, target, config, split_days, session, benchmark_bars)
+
+
+def _atr(bars: Sequence[Bar], session: date, period: int = 14) -> Optional[float]:
+    """Average true range of the ``period`` sessions up to and including ``session``."""
+    history = [bar for bar in sorted(bars, key=lambda b: b.day) if bar.day <= session]
+    if len(history) < period + 1:
+        return None
+    ranges = [
+        max(bar.high - bar.low, abs(bar.high - prev.close), abs(bar.low - prev.close))
+        for prev, bar in zip(history[-period - 1:-1], history[-period:])
+    ]
+    value = sum(ranges) / period
+    return value if value > 0 else None
 
 
 def _evaluate_trade(row, forward, ideal, stop, target, config, split_days, session, benchmark_bars):
@@ -294,6 +310,15 @@ def summarize(rows: Sequence[Mapping[str, Any]]) -> Dict[str, Dict[str, Any]]:
                     for reason in ("target", "target_gap", "stop", "stop_gap", "ambiguous_stop", "timeout")
                 },
                 avg_buy_hold_pct=_mean(row.get("benchmark_return_pct") for row in closed),
+                # Did the plan's entry/exit beat simply holding the stock over the same window?
+                edge_vs_buy_hold_pct=_mean(
+                    float(row["return_pct"]) - float(row["benchmark_return_pct"])
+                    for row in closed
+                    if row.get("return_pct") is not None and row.get("benchmark_return_pct") is not None
+                ),
+                median_stop_atr=_median(row.get("stop_atr") for row in members),
+                tight_stops=sum(1 for row in members if row.get("stop_atr") is not None and float(row["stop_atr"]) < 1),
+                stops_measured=sum(1 for row in members if row.get("stop_atr") is not None),
                 avg_spy_pct=_mean(row.get("spy_return_pct") for row in closed),
             )
         summary[group] = stats
@@ -339,6 +364,15 @@ def render_summary_markdown(summary: Mapping[str, Mapping[str, Any]], *, as_of: 
         exits = summary.get(group, {}).get("exits")
         if exits and any(exits.values()):
             lines.append(f"**{label} exits:** " + ", ".join(f"{k} {v}" for k, v in exits.items() if v))
+    for group, label in labels.items():
+        stats = summary.get(group, {})
+        if stats.get("closed") or stats.get("stops_measured"):
+            lines.append(
+                f"**{label} diagnostics:** edge vs buy&hold of the same stock "
+                f"{fmt(stats.get('edge_vs_buy_hold_pct'), ' pp')} per closed trade; median stop distance "
+                f"{fmt(stats.get('median_stop_atr'), ' ATR')} "
+                f"({stats.get('tight_stops', 0)}/{stats.get('stops_measured', 0)} plans with the stop under 1 ATR(14))."
+            )
     excluded = {label: summary.get(group, {}).get("excluded_plan", 0) for group, label in labels.items()}
     if any(excluded.values()):
         lines.append(
@@ -430,6 +464,15 @@ def _window_return(bars: Sequence[Bar], start_day: date, end_day: date) -> Optio
 def _mean(values: Iterable[Any]) -> Optional[float]:
     numbers = [float(v) for v in values if v is not None]
     return round(sum(numbers) / len(numbers), 4) if numbers else None
+
+
+def _median(values: Iterable[Any]) -> Optional[float]:
+    numbers = sorted(float(value) for value in values if value is not None)
+    if not numbers:
+        return None
+    middle = len(numbers) // 2
+    value = numbers[middle] if len(numbers) % 2 else (numbers[middle - 1] + numbers[middle]) / 2
+    return round(value, 4)
 
 
 def _rate(flags: Sequence[Any]) -> Optional[float]:
