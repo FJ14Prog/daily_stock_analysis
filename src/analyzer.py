@@ -4831,6 +4831,15 @@ Output strictly in the following JSON format. This is a complete Decision Dashbo
             else {}
         )
         if isinstance(financial_report, dict) or isinstance(dividend_metrics, dict):
+            from src.ex_dividend_guardrail import detect_ex_dividend, render_ex_dividend_note
+
+            yesterday_bar = context.get("yesterday") if isinstance(context.get("yesterday"), dict) else {}
+            ex_dividend = detect_ex_dividend(fundamental_context, context.get("date"), yesterday_bar.get("close"))
+            ex_dividend_note = (
+                f"\n> {render_ex_dividend_note(ex_dividend, 'en' if english else 'zh', dividend_metrics.get('currency') if isinstance(dividend_metrics, dict) else None)}\n"
+                if ex_dividend
+                else ""
+            )
             financial_report = financial_report if isinstance(financial_report, dict) else {}
             dividend_metrics = dividend_metrics if isinstance(dividend_metrics, dict) else {}
             ttm_yield = dividend_metrics.get("ttm_dividend_yield_pct", "N/A")
@@ -4882,7 +4891,7 @@ Output strictly in the following JSON format. This is a complete Decision Dashbo
 | Next Scheduled Earnings | {str(financial_report.get('next_earnings_date') or 'N/A')[:16]} | Exchange local time; consider gap risk if close |
 
 > If any field above is N/A or missing, state clearly "data unavailable, cannot judge"; never fabricate.
-{freshness_note}"""
+{freshness_note}{ex_dividend_note}"""
             else:
                 prompt += f"""
 ### 财报与分红（价值投资口径）
@@ -4899,7 +4908,7 @@ Output strictly in the following JSON format. This is a complete Decision Dashbo
 | 下次财报日期 | {str(financial_report.get('next_earnings_date') or 'N/A')[:16]} | 交易所当地时间；临近时需考虑跳空风险 |
 
 > 若上述字段为 N/A 或缺失，请明确写“数据缺失，无法判断”，禁止编造。
-{freshness_note}"""
+{freshness_note}{ex_dividend_note}"""
 
         capital_flow_block = (
             fundamental_context.get("capital_flow", {})
