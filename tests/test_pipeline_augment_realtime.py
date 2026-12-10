@@ -88,5 +88,38 @@ class AugmentRealtimeMarketDateTestCase(unittest.TestCase):
         self.assertEqual(result.iloc[0]["close"], 30.0)
 
 
+
+class AugmentRealtimePreMarketTestCase(unittest.TestCase):
+    """Pre-market the quote is the last completed session already stored."""
+
+    @patch("src.core.pipeline.is_market_open", return_value=True)
+    @patch("src.core.pipeline.get_market_now")
+    @patch("src.core.pipeline.get_market_for_stock", return_value="us")
+    def test_premarket_does_not_append_a_duplicate_session(self, _mock_market, mock_now, _mock_open):
+        mock_now.return_value = datetime(2026, 12, 10, 4, 40)  # ET, before the open
+        df = _make_df([(date(2026, 12, 8), 97.05), (date(2026, 12, 9), 96.08)])
+        quote = SimpleNamespace(price=96.08, open_price=97.15, high=97.19, low=95.30, volume=100,
+                                amount=None, change_pct=-1.0, pre_close=97.05)
+
+        result = _make_pipeline()._augment_historical_with_realtime(df, quote, "KO")
+
+        self.assertEqual(len(result), 2)
+        self.assertEqual(result.iloc[-1]["close"], 96.08)
+
+    @patch("src.core.pipeline.is_market_open", return_value=True)
+    @patch("src.core.pipeline.get_market_now")
+    @patch("src.core.pipeline.get_market_for_stock", return_value="us")
+    def test_quote_date_of_stored_session_updates_last_row(self, _mock_market, mock_now, _mock_open):
+        mock_now.return_value = datetime(2026, 12, 10, 4, 40)
+        df = _make_df([(date(2026, 12, 8), 97.05), (date(2026, 12, 9), 96.00)])
+        quote = SimpleNamespace(price=96.08, open_price=97.15, high=97.19, low=95.30, volume=100,
+                                amount=None, change_pct=-1.0, pre_close=97.05, quote_date="2026-12-09")
+
+        result = _make_pipeline()._augment_historical_with_realtime(df, quote, "KO")
+
+        self.assertEqual(len(result), 2)
+        self.assertEqual(result.iloc[-1]["close"], 96.08)
+
+
 if __name__ == "__main__":
     unittest.main()

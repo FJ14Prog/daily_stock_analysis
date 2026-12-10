@@ -108,6 +108,7 @@ from src.core.trading_calendar import (
     get_effective_trading_date,
     get_market_for_stock,
     get_market_now,
+    infer_market_phase,
     is_market_open,
 )
 from data_provider.us_index_mapping import is_us_stock_code
@@ -2913,6 +2914,16 @@ class StockAnalysisPipeline:
         else:
             return "震荡整理 ↔️"
 
+    @staticmethod
+    def _quote_session_date(realtime_quote: Any) -> Optional[date]:
+        raw = getattr(realtime_quote, 'quote_date', None)
+        if not raw:
+            return None
+        try:
+            return date.fromisoformat(str(raw)[:10])
+        except ValueError:
+            return None
+
     def _augment_historical_with_realtime(
         self,
         df: pd.DataFrame,
@@ -2940,7 +2951,8 @@ class StockAnalysisPipeline:
             return df
         if market is None:
             market = get_market_for_stock(code)
-        market_today = get_market_now(market).date()
+        market_now = get_market_now(market)
+        market_today = market_now.date()
         if market and not is_market_open(market, market_today):
             return df
 
@@ -2959,7 +2971,21 @@ class StockAnalysisPipeline:
         amt = getattr(realtime_quote, 'amount', None)
         pct = getattr(realtime_quote, 'change_pct', None)
 
-        if last_date >= market_today:
+        # Before the open (or with an unknown phase) the quote is still the last
+        # completed session, already stored as the last bar: appending it as a
+        # bar dated today would duplicate that session (wrong MA/volume ratio,
+        # e.g. 2026-12-10 pre-market KO volume ratio 0.97 instead of 0.85).
+        quote_session = self._quote_session_date(realtime_quote)
+        if quote_session is None:
+            try:
+                phase = infer_market_phase(market, current_time=market_now).value
+            except Exception:
+                phase = "unknown"
+            if phase in ("intraday", "lunch_break", "closing_auction", "postmarket"):
+                quote_session = market_today
+        if quote_session is None or quote_session < last_date:
+            return df
+        if last_date >= quote_session:
             # 使用实时收盘价更新最后一行；先复制，避免修改调用方传入的 df。
             df = df.copy()
             idx = df.index[-1]
@@ -2980,7 +3006,7 @@ class StockAnalysisPipeline:
             # 追加一行虚拟的当日实时 K 线。
             new_row = {
                 'code': code,
-                'date': market_today,
+                'date': quote_session,
                 'open': open_p,
                 'high': high_p,
                 'low': low_p,

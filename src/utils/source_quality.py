@@ -50,8 +50,24 @@ def blocked_domains() -> FrozenSet[str]:
     return DEFAULT_BLOCKED_DOMAINS | extra
 
 
-def low_quality_reason(url: str) -> Optional[str]:
-    """Return why ``url`` is a low-quality news source, or None when acceptable."""
+# Titles of anti-bot / error pages captured instead of an article
+# (2026-12-09: "Access Denied — nasdaq.com" cited as [N6]).
+_ERROR_PAGE_TITLES = (
+    "access denied",
+    "just a moment",
+    "attention required",
+    "403 forbidden",
+    "404 not found",
+    "page not found",
+    "are you a robot",
+)
+
+
+def low_quality_reason(url: str, title: Optional[str] = None) -> Optional[str]:
+    """Return why ``url`` (and its ``title``) is a low-quality news source, or None."""
+    heading = str(title or "").strip().lower()
+    if heading and any(heading.startswith(marker) for marker in _ERROR_PAGE_TITLES):
+        return "error_page"
     text = str(url or "").strip()
     if not text:
         return None

@@ -262,7 +262,7 @@ def collect_news_sources(
             continue
         for item in (response.results or [])[:INTEL_RESULTS_PER_DIMENSION]:
             url = str(item.url or "").strip()
-            if not url.startswith(("http://", "https://")) or url in seen or low_quality_reason(url):
+            if not url.startswith(("http://", "https://")) or url in seen or low_quality_reason(url, getattr(item, "title", None)):
                 continue
             seen.add(url)
             date_text = _iso_date_prefix(item.published_date)
@@ -3768,7 +3768,7 @@ class SearchService:
 
         dropped_low_quality = 0
         for item in response.results:
-            if low_quality_reason(item.url):
+            if low_quality_reason(item.url, getattr(item, "title", None)):
                 dropped_low_quality += 1
                 continue
             published = self._normalize_news_publish_date(item.published_date)

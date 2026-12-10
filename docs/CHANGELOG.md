@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- [修复] 盘前运行时趋势分析重复计入上一交易日：实时行情补齐（Issue #234）此前在开盘前也会追加一根日期为“今天”的虚拟 K 线，而行情实际是已入库的上一交易日数据，导致量比、MA 偏离等按重复数据计算（2026-12-10 盘前 KO 量比 0.97，实际 0.85）。现仅当行情日期 `quote_date` 晚于最后一根 K 线、或处于盘中/盘后时才追加，行情日期等于最后一根时只更新该行。
+- [改进] 来源质量过滤新增错误/反爬页面标题（如 “Access Denied”“Just a moment…”，2026-12-09 大盘复盘曾作为 [N6] 引用）。
+
 - [改进] 量比缺失时的补充：实时行情没有量比（如 YFinance 美股）且交易日已收盘时，用“当日成交量 / 5 日均量”（趋势分析 `volume_ratio_5d`）填充 `realtime.volume_ratio`，并记录 `volume_ratio_source=volume_vs_5d_avg`；盘中（K 线未完成）不填充。此前美股报告的量比固定显示 N/A，而正文却引用了模型自行估算的数值。
 
 - [改进] 每日分析工作流新增第二个备用定时（周二至周六 09:23 UTC，美股开盘前，guard 在当日会话已入账时跳过），应对 GitHub 定时任务 3–22 小时的延迟与丢失；工作流传入 `NEWS_SOURCE_BLOCKLIST` 仓库变量，可在不改代码的情况下屏蔽低质量新闻域名；本 fork 的 CI 停用 `desktop-futu-package-macos`（macOS 运行器经常不可用，桌面端仅在 Windows 使用）。
