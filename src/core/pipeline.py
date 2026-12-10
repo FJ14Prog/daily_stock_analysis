@@ -56,6 +56,7 @@ from src.analysis_context_pack_overview import render_analysis_context_pack_over
 from src.market_phase_summary import MARKET_PHASE_SUMMARY_KEY, render_market_phase_summary
 from src.action_plan_guardrail import apply_action_plan_guardrail
 from src.earnings_event_guardrail import apply_earnings_event_notice
+from src.ex_dividend_guardrail import apply_ex_dividend_notice
 from src.services.paper_ledger import append_ledger_records
 from src.daily_market_context_guardrail import apply_daily_market_context_guardrail
 from src.agent.final_explanation import (
@@ -953,6 +954,12 @@ class StockAnalysisPipeline:
                 )
                 if earnings_adjustments:
                     logger.info("[earnings_event] Applied adjustments for %s: %s", code, earnings_adjustments)
+                apply_ex_dividend_notice(
+                    result,
+                    fundamental_context,
+                    report_language=getattr(result, "report_language", None)
+                    or getattr(self.config, "report_language", "zh"),
+                )
                 market_context_adjustments = apply_daily_market_context_guardrail(
                     result,
                     daily_market_context=enhanced_context.get("daily_market_context"),
@@ -1870,6 +1877,12 @@ class StockAnalysisPipeline:
                 )
                 if earnings_adjustments:
                     logger.info("[earnings_event] Applied agent adjustments for %s: %s", code, earnings_adjustments)
+                apply_ex_dividend_notice(
+                    result,
+                    fundamental_context,
+                    report_language=getattr(result, "report_language", None)
+                    or getattr(self.config, "report_language", "zh"),
+                )
                 self._refresh_decision_action_for_final_result(
                     result,
                     report_type=report_type.value,

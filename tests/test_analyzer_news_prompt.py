@@ -183,6 +183,32 @@ class AnalyzerNewsPromptTestCase(unittest.TestCase):
                 self.assertIn("0-19：卖出，`action=sell`，`decision_type=sell`。", prompt)
                 self.assertNotIn("### 卖出/减仓（0-39分）", prompt)
 
+    def test_prompt_flags_ex_dividend_session(self) -> None:
+        with patch.object(GeminiAnalyzer, "_init_litellm", return_value=None):
+            analyzer = GeminiAnalyzer()
+        context = {
+            "code": "KO",
+            "stock_name": "Coca-Cola",
+            "date": "2026-12-01",
+            "today": {"close": 93.98},
+            "yesterday": {"close": 95.41},
+            "fundamental_context": {
+                "earnings": {
+                    "data": {
+                        "financial_report": {"report_date": "2026-09-30"},
+                        "dividend": {
+                            "currency": "USD",
+                            "events": [{"ex_dividend_date": "2026-12-01", "cash_dividend_per_share": 0.53}],
+                        },
+                    }
+                }
+            },
+        }
+        fake_cfg = SimpleNamespace(news_max_age_days=3, news_strategy_profile="short", report_language="en")
+        with patch("src.analyzer.get_config", return_value=fake_cfg):
+            prompt = analyzer._format_prompt(context, "Coca-Cola", news_context=None, report_language="en")
+        self.assertIn("Ex-dividend on the analysed session 2026-12-01: 0.53 USD per share (~0.56%", prompt)
+
     def test_prompt_contains_time_constraints(self) -> None:
         with patch.object(GeminiAnalyzer, "_init_litellm", return_value=None):
             analyzer = GeminiAnalyzer()
