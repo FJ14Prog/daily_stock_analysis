@@ -143,6 +143,9 @@ def test_low_quality_reason(monkeypatch) -> None:
     assert low_quality_reason("https://cn.investing.com/indices/us-30-candlestick") == "quote_page"
     assert low_quality_reason("https://kuku.baidu.com/landing/tscp_doc/5ea6") == "blocked_domain"
     assert low_quality_reason("https://finance.yahoo.com") == "homepage"
+    assert low_quality_reason("https://www.nasdaq.com/articles/x", "Access Denied") == "error_page"
+    assert low_quality_reason("https://example.com/news/1", "Just a moment...") == "error_page"
+    assert low_quality_reason("https://www.nasdaq.com/articles/x", "Prediction: S&P 500 in 2027") is None
     assert low_quality_reason("https://www.cnbc.com/") == "homepage"
     assert low_quality_reason("https://finance.yahoo.com/news/apple-stock-1.html") is None
     assert low_quality_reason("https://www.cnbc.com/2026/12/02/stock-market-today-live-updates.html") is None
