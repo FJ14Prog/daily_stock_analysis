@@ -26,6 +26,11 @@ on:
         required: false
         default: false
         type: boolean
+      guarded:
+        description: 'Skip if this session is already in the paper ledger (used by the external scheduler)'
+        required: false
+        default: false
+        type: boolean
 
 # 并发控制：同一时间只运行一个分析任务
 concurrency:
@@ -34,20 +39,21 @@ concurrency:
 
 jobs:
   guard:
-    # Scheduled runs only: skip when the latest completed US session is already
-    # recorded in the paper ledger (the other cron already did the work).
-    # Manual runs always proceed. Any failure here fails open (analysis runs).
+    # Scheduled runs and guarded dispatches (external scheduler, inputs.guarded):
+    # skip when the latest completed US session is already recorded in the paper
+    # ledger (another trigger already did the work). Plain manual runs always
+    # proceed. Any failure here fails open (analysis runs).
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       skip: ${{ steps.check.outputs.skip }}
     steps:
       - name: Checkout code
-        if: github.event_name == 'schedule'
+        if: github.event_name == 'schedule' || inputs.guarded
         uses: actions/checkout@v5
 
       - name: Checkout paper ledger branch (optional)
-        if: github.event_name == 'schedule'
+        if: github.event_name == 'schedule' || inputs.guarded
         continue-on-error: true
         uses: actions/checkout@v5
         with:
@@ -55,14 +61,14 @@ jobs:
           path: paper-ledger
 
       - name: Set up Python
-        if: github.event_name == 'schedule'
+        if: github.event_name == 'schedule' || inputs.guarded
         uses: actions/setup-python@v6
         with:
           python-version: '3.11'
 
       - name: Check paper ledger for this session
         id: check
-        if: github.event_name == 'schedule'
+        if: github.event_name == 'schedule' || inputs.guarded
         continue-on-error: true
         run: |
           pip install --quiet "exchange-calendars>=4.13.0"

@@ -73,7 +73,9 @@ def test_workflow_has_backup_cron_and_guard() -> None:
     guard_job = workflow["jobs"]["guard"]
     assert guard_job["outputs"]["skip"] == "${{ steps.check.outputs.skip }}"
     check = {s.get("name"): s for s in guard_job["steps"]}["Check paper ledger for this session"]
-    assert check["if"] == "github.event_name == 'schedule'"
+    assert check["if"] == "github.event_name == 'schedule' || inputs.guarded"
+    guarded = triggers["workflow_dispatch"]["inputs"]["guarded"]
+    assert guarded["type"] == "boolean" and guarded["default"] is False
     assert check["continue-on-error"] is True
     analyze = workflow["jobs"]["analyze"]
     assert analyze["needs"] == "guard"
