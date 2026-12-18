@@ -288,3 +288,17 @@ def test_stop_distance_in_atr_and_edge_vs_buy_hold() -> None:
     assert "**Watch/Hold plans (shadow) diagnostics:** edge vs buy&hold of the same stock" in text
     assert "median stop distance 2.50 ATR (0/1 plans with the stop under 1 ATR(14))" in text
     assert "stop_atr" in rows_to_csv([row]).splitlines()[0]
+
+
+def test_downgraded_buy_is_its_own_group() -> None:
+    from src.services.paper_evaluator import GROUP_DOWNGRADED_BUY, classify
+
+    record = _signal(decision="hold", raw_decision="buy", raw_score=66, downgrade_reason="buy_near_resistance")
+    assert classify(record) == GROUP_DOWNGRADED_BUY
+    assert classify(_signal(decision="hold")) == "shadow"  # plain watch plan unchanged
+    bars = _bars([(101, 102, 99, 100), (100, 111, 100, 110)])
+    row = evaluate_signal(record, bars, config=ZERO_COST)
+    assert row["group"] == GROUP_DOWNGRADED_BUY
+    summary = summarize([row])
+    assert summary[GROUP_DOWNGRADED_BUY]["signals"] == 1
+    assert "Buy downgraded by guardrail (shadow)" in render_summary_markdown(summary, as_of="2026-11-28", config=ZERO_COST)

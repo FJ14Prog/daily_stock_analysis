@@ -62,6 +62,8 @@ def build_ledger_record(
     dashboard = dashboard if isinstance(dashboard, dict) else {}
     validation = dashboard.get("action_plan_validation")
     validation = validation if isinstance(validation, dict) else {}
+    structural = dashboard.get("structural_downgrade")
+    structural = structural if isinstance(structural, dict) else {}
 
     return {
         "schema": LEDGER_SCHEMA_VERSION,
@@ -85,6 +87,10 @@ def build_ledger_record(
         "entry_distance_pct": entry_distance_pct,
         "plan_violations": list(validation.get("violations") or []),
         "downgraded": bool(validation.get("downgraded", False)),
+        # Decision before the structural (support/resistance) downgrade, if any.
+        "raw_decision": structural.get("from_decision"),
+        "raw_score": structural.get("raw_score"),
+        "downgrade_reason": structural.get("reason_key"),
         "earnings_event": _earnings_event(dashboard),
         "model": getattr(result, "model_used", None),
         "llm_fallback": bool(getattr(result, "llm_fallback", None)),

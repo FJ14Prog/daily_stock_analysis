@@ -406,3 +406,21 @@ def test_a_share_buy_still_downgraded_when_capital_flow_unavailable() -> None:
     result = _result(decision_type="buy", operation_advice="买入", score=72, current_price=31.0)
     stabilize_decision_with_structure(result, None, _unsupported_fund_flow())
     assert result.decision_type == "hold"
+
+
+def test_structural_downgrade_keeps_the_original_buy_for_the_ledger() -> None:
+    from src.services.paper_ledger import build_ledger_record
+
+    result = _us_result(decision_type="buy", operation_advice="Buy", score=72, current_price=33.5)
+    stabilize_decision_with_structure(result, None, _unsupported_fund_flow())
+    assert result.decision_type == "hold"
+    assert result.sentiment_score == 59
+    assert result.dashboard["structural_downgrade"] == {
+        "from_decision": "buy",
+        "reason_key": "buy_near_resistance",
+        "raw_score": 72,
+    }
+    record = build_ledger_record(result)
+    assert record["raw_decision"] == "buy"
+    assert record["raw_score"] == 72
+    assert record["downgrade_reason"] == "buy_near_resistance"

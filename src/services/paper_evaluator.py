@@ -33,6 +33,9 @@ from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence
 
 GROUP_BUY = "buy"
 GROUP_SHADOW = "shadow"
+# Buys proposed by the model and downgraded to hold/watch by the structural
+# guardrail (ledger field raw_decision); simulated like a buy, reported apart.
+GROUP_DOWNGRADED_BUY = "downgraded_buy"
 GROUP_DIRECTION = "direction"
 SMALL_SAMPLE = 30
 
@@ -98,6 +101,12 @@ def classify(record: Mapping[str, Any]) -> Optional[str]:
         return GROUP_BUY
     if decision == "sell":
         return GROUP_DIRECTION
+    if (
+        decision == "hold"
+        and str(record.get("raw_decision") or "").lower() == "buy"
+        and _has_plan_levels(record)
+    ):
+        return GROUP_DOWNGRADED_BUY
     if decision == "hold" and _has_plan_levels(record):
         # Hold/watch with an incoherent plan stays in the shadow group and is
         # reported as excluded_plan (not hidden as no_plan).
@@ -281,7 +290,7 @@ def _evaluate_direction(row, forward, config, split_days, session):
 
 def summarize(rows: Sequence[Mapping[str, Any]]) -> Dict[str, Dict[str, Any]]:
     summary: Dict[str, Dict[str, Any]] = {}
-    for group in (GROUP_BUY, GROUP_SHADOW, GROUP_DIRECTION):
+    for group in (GROUP_BUY, GROUP_DOWNGRADED_BUY, GROUP_SHADOW, GROUP_DIRECTION):
         members = [row for row in rows if row.get("group") == group]
         closed = [row for row in members if row.get("status") == "closed"]
         stats: Dict[str, Any] = {
@@ -343,7 +352,11 @@ def render_summary_markdown(summary: Mapping[str, Mapping[str, Any]], *, as_of: 
         "| Group | Signals | Closed | Open | Fill rate | Win rate | Expectancy (R) | Avg return | Max DD (R) | Buy&hold | SPY |",
         "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
-    labels = {GROUP_BUY: "Buy", GROUP_SHADOW: "Watch/Hold plans (shadow)"}
+    labels = {
+        GROUP_BUY: "Buy",
+        GROUP_DOWNGRADED_BUY: "Buy downgraded by guardrail (shadow)",
+        GROUP_SHADOW: "Watch/Hold plans (shadow)",
+    }
     for group, label in labels.items():
         s = summary.get(group, {})
         lines.append(
