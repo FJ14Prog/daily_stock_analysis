@@ -3490,8 +3490,16 @@ class SearchService:
         response: SearchResponse,
         *,
         log_scope: str,
+        drop_all_zero_relevance: bool = False,
     ) -> SearchResponse:
-        """Drop obvious non-news pages and zero-relevance fillers from ranked results."""
+        """Drop obvious non-news pages and zero-relevance fillers from ranked results.
+
+        ``drop_all_zero_relevance`` (US-ticker stock searches): zero-score
+        items are dropped even when nothing else is left. Keeping them as a
+        fallback let pages that never mention the company reach the prompt and
+        the Sources block (2026-12-16 AAPL: a CFPB complaint form and an Oxford
+        law blog). Trusted official sources are always kept.
+        """
         if not response.success or not response.results:
             return response
 
@@ -3522,7 +3530,13 @@ class SearchService:
             if item.relevance_category == cls._DIRECT_NEWS_CATEGORY
             or (item.relevance_score or 0) > 0
         ]
-        if meaningful_candidates:
+        if drop_all_zero_relevance and not meaningful_candidates:
+            meaningful_candidates = [
+                item for item in candidates if cls._is_trusted_official_news_source(item)
+            ]
+            dropped_zero_relevance = len(candidates) - len(meaningful_candidates)
+            filtered_results = meaningful_candidates
+        elif meaningful_candidates:
             dropped_zero_relevance = len(candidates) - len(meaningful_candidates)
             filtered_results = meaningful_candidates
         else:
@@ -4255,6 +4269,7 @@ class SearchService:
                     admitted_response = self._filter_ranked_news_for_context(
                         ranked_response,
                         log_scope=f"{stock_code}:{provider.name}:stock_news",
+                        drop_all_zero_relevance=bool(stock_code and self._US_STOCK_RE.match(stock_code)),
                     )
                     limited_response = self._limit_search_response(
                         admitted_response,
@@ -4677,6 +4692,7 @@ class SearchService:
             filtered_response = self._filter_ranked_news_for_context(
                 filtered_response,
                 log_scope=f"{stock_code}:{provider.name}:{dim['name']}:admission",
+                drop_all_zero_relevance=bool(stock_code and self._US_STOCK_RE.match(stock_code)),
             )
             filtered_response = self._limit_search_response(
                 filtered_response,

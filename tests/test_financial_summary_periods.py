@@ -116,6 +116,23 @@ def test_fresh_statements_are_not_stale() -> None:
     assert report["stale"] is False
 
 
+def test_statements_matching_info_quarter_use_full_ttm_row() -> None:
+    # 2026-12-17: statements loaded and the row switched to a single quarter
+    # (LLY revenue 24.40B instead of TTM 86.46B). When .info TTM covers the same
+    # quarter, the row stays TTM so the basis does not change day to day.
+    info = dict(_NVDA_INFO, mostRecentQuarter=_epoch("2026-07-26"))
+    cashflow = pd.DataFrame({pd.Timestamp("2026-07-31"): {"Operating Cash Flow": 24.08e9}})
+    bundle = _bundle(_ticker(info, _nvda_income(newest_empty=False), cashflow, None))
+    report = bundle["earnings"]["financial_report"]
+    assert report["period_basis"] == "ttm"
+    assert report["report_date"] == "2026-07-26"
+    assert report["revenue"] == 361.81e9
+    assert round(report["net_profit_parent"] / 1e9, 2) == round(361.81 * 0.6254, 2)
+    assert report["operating_cash_flow"] == 150e9  # TTM, not the quarter's 24.08B
+    assert report["gross_margin_basis"] == "ttm"
+    assert bundle["growth"]["gross_margin"] == 74.92
+
+
 def test_no_statements_falls_back_to_full_ttm_row() -> None:
     bundle = _bundle(_ticker(_NVDA_INFO))
     report = bundle["earnings"]["financial_report"]

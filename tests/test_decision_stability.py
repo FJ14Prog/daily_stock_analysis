@@ -385,12 +385,21 @@ def test_us_buy_near_resistance_still_downgraded_without_flow_wording() -> None:
 
 
 def test_us_sell_near_support_uses_neutral_wording() -> None:
-    result = _us_result(decision_type="sell", operation_advice="Sell", score=30, current_price=30.5)
+    result = _us_result(decision_type="sell", operation_advice="Sell", score=30, current_price=30.5, change_pct=-1.2)
     stabilize_decision_with_structure(result, None, _unsupported_fund_flow())
     assert result.decision_type == "hold"
     assert result.dashboard["decision_stability"]["reason"] == (
         "Price is near support, so a one-day drop is not enough to sell."
     )
+
+
+def test_us_sell_near_support_on_up_day_does_not_claim_a_drop() -> None:
+    result = _us_result(decision_type="sell", operation_advice="Sell", score=30, current_price=30.5, change_pct=2.2)
+    stabilize_decision_with_structure(result, None, _unsupported_fund_flow())
+    assert result.decision_type == "hold"
+    reason = result.dashboard["decision_stability"]["reason"]
+    assert "one-day drop" not in reason
+    assert reason == "Price is near support and did not fall today, so the sell call is not confirmed."
 
 
 def test_a_share_buy_still_downgraded_when_capital_flow_unavailable() -> None:

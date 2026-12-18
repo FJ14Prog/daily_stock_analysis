@@ -1335,11 +1335,18 @@ def stabilize_decision_with_structure(
                 )
         elif decision_type == "sell":
             if near_support and (flow_bias != "outflow") and not has_significant_risk:
+                # The "one-day drop" wording only fits a down day; an up or flat
+                # session gets wording that does not claim a drop.
+                sell_change_pct = _first_numeric_value(getattr(result, "change_pct", None))
                 _downgrade_to_structural_hold(
                     result,
                     language,
                     advice_key="shakeout",
-                    reason_key="sell_near_support",
+                    reason_key=(
+                        "sell_near_support_not_down"
+                        if sell_change_pct is not None and sell_change_pct >= 0
+                        else "sell_near_support"
+                    ),
                     current_price=current_price,
                     support=support,
                     resistance=resistance,
@@ -1779,6 +1786,8 @@ def _set_structural_hold_wording(
             "hold_mid_range": "价格处于支撑与压力之间且资金流不明确，维持震荡观望更可操作。",
             "buy_near_resistance_no_flow": "价格接近压力位且未有效突破，不宜在压力位附近追买。",
             "sell_near_support_no_flow": "价格贴近支撑位，单日下跌不足以作为卖出依据。",
+            "sell_near_support_not_down": "价格贴近支撑且未见资金持续流出，当日并未下跌，卖出信号未获确认。",
+            "sell_near_support_not_down_no_flow": "价格贴近支撑位且当日并未下跌，卖出信号未获确认。",
             "hold_shakeout_no_flow": "价格回落至支撑附近，更适合按洗盘观察处理。",
         },
         "en": {
@@ -1790,6 +1799,8 @@ def _set_structural_hold_wording(
             "hold_mid_range": "Price is between support and resistance with neutral fund flow, so range-bound watch is more actionable.",
             "buy_near_resistance_no_flow": "Price is near resistance without a confirmed breakout, so buying into resistance is not actionable.",
             "sell_near_support_no_flow": "Price is near support, so a one-day drop is not enough to sell.",
+            "sell_near_support_not_down": "Price is near support without sustained outflow and did not fall today, so the sell call is not confirmed.",
+            "sell_near_support_not_down_no_flow": "Price is near support and did not fall today, so the sell call is not confirmed.",
             "hold_shakeout_no_flow": "Price pulled back near support, which is better treated as a shakeout watch.",
         },
         "ko": {
@@ -1801,6 +1812,8 @@ def _set_structural_hold_wording(
             "hold_mid_range": "가격이 지지선과 저항선 사이이고 자금 흐름이 불명확해 박스권 관망이 더 실행 가능합니다.",
             "buy_near_resistance_no_flow": "가격이 저항선에 근접했지만 돌파가 확인되지 않아 저항선 부근 추격 매수는 어렵습니다.",
             "sell_near_support_no_flow": "가격이 지지선에 근접해 하루 하락만으로 매도하기 어렵습니다.",
+            "sell_near_support_not_down": "가격이 지지선에 근접했고 지속적 유출이 없으며 당일 하락하지 않아 매도 판단이 확인되지 않았습니다.",
+            "sell_near_support_not_down_no_flow": "가격이 지지선에 근접했고 당일 하락하지 않아 매도 판단이 확인되지 않았습니다.",
             "hold_shakeout_no_flow": "가격이 지지선 부근까지 눌려 흔들기 관찰로 처리하는 것이 적절합니다.",
         },
     }
