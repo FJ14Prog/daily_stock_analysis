@@ -238,3 +238,98 @@ def test_market_review_news_deduped_by_title() -> None:
         "https://finance.yahoo.com/markets/live/a.html",
         "https://www.cnbc.com/x.html",
     ]
+
+
+def test_retraction_notices_are_low_quality() -> None:
+    from src.utils.source_quality import low_quality_reason
+
+    url = "https://www.prnewswire.com/news-releases/d-i-s-r-e-g-a-r-d--eli-lilly-and-company-302969285.html"
+    assert low_quality_reason(url, "/D I S R E G A R D - Eli Lilly and Company/") == "retracted_release"
+    assert low_quality_reason(url, "DISREGARD: Acme Corp release") == "retracted_release"
+    assert low_quality_reason(url, "Please disregard the prior release") == "retracted_release"
+    # The word later in an ordinary headline is not a retraction notice.
+    assert low_quality_reason("https://example.com/news/1", "Investors disregard Fed risk") is None
+
+
+def _scored(title: str, score: int, category: str, url: str) -> SearchResult:
+    return SearchResult(
+        title=title,
+        snippet="",
+        url=url,
+        source="",
+        published_date=None,
+        relevance_score=score,
+        relevance_category=category,
+    )
+
+
+def test_zero_relevance_only_response_is_dropped_for_stock_searches() -> None:
+    # 2026-12-16 AAPL: a CFPB complaint form and an Oxford law blog (score 0)
+    # reached the Sources block because nothing else was left in that response.
+    response = SearchResponse(
+        query="Apple Inc. risk insider selling lawsuit litigation",
+        results=[
+            _scored("Submit a complaint", 0, "macro_market_news", "https://www.consumerfinance.gov/complaint"),
+            _scored("Oxford Business Law Blog", 0, "sector_related_news", "https://blogs.law.ox.ac.uk/oblb"),
+        ],
+        provider="Tavily",
+        success=True,
+    )
+    strict = SearchService._filter_ranked_news_for_context(response, log_scope="t", drop_all_zero_relevance=True)
+    assert strict.results == []
+    # Index / name-only searches keep the previous fallback.
+    lenient = SearchService._filter_ranked_news_for_context(response, log_scope="t")
+    assert len(lenient.results) == 2
+
+
+# --------------------------------------------------------------------------- future news dates
+# News dates after the report time are marked unverified (2026-12-14 AAPL).
+from datetime import datetime as _dt, timezone as _tz  # noqa: E402
+from types import SimpleNamespace  # noqa: E402
+
+from src.news_date_guardrail import apply_future_news_date_guard  # noqa: E402
+
+_NOW = _dt(2026, 12, 14, 22, 41, tzinfo=_tz.utc)
+
+
+def _guard_result(sources=None):
+    return SimpleNamespace(
+        code="AAPL",
+        report_language="en",
+        news_sources={"items": sources or []},
+        dashboard={
+            "intelligence": {
+                "latest_news": "[2026-12-15] Wall Street consensus maintains a Moderate Buy rating.",
+                "positive_catalysts": ["Catalyst 1: [2026-12-15] Consensus target implies upside.", "[2026-12-14] Guidance."],
+                "risk_alerts": ["[2026-12-13] Insider sale."],
+            },
+            "phase_decision": {"data_limitations": ["Chip distribution data unavailable"]},
+        },
+    )
+
+
+def test_future_dates_without_a_dated_source_are_marked() -> None:
+    result = _guard_result()
+    assert apply_future_news_date_guard(result, now=_NOW) == 2
+    intel = result.dashboard["intelligence"]
+    assert intel["latest_news"].startswith("[date unverified] Wall Street")
+    assert intel["positive_catalysts"][0] == "Catalyst 1: [date unverified] Consensus target implies upside."
+    assert intel["positive_catalysts"][1] == "[2026-12-14] Guidance."  # same day: kept
+    assert intel["risk_alerts"] == ["[2026-12-13] Insider sale."]
+    limitations = result.dashboard["phase_decision"]["data_limitations"]
+    assert limitations[0] == "Chip distribution data unavailable"
+    assert "2026-12-15" in limitations[-1] and "unverified" in limitations[-1]
+
+
+def test_future_date_backed_by_a_source_is_kept() -> None:
+    # Sites in Asian time zones can be dated "tomorrow" in UTC terms.
+    result = _guard_result(sources=[{"date": "2026-12-15", "url": "https://example.com/news/1"}])
+    assert apply_future_news_date_guard(result, now=_NOW) == 0
+    assert result.dashboard["intelligence"]["latest_news"].startswith("[2026-12-15]")
+    assert len(result.dashboard["phase_decision"]["data_limitations"]) == 1
+
+
+def test_no_intelligence_block_is_a_no_op() -> None:
+    result = SimpleNamespace(code="X", report_language="zh", news_sources=None, dashboard={})
+    assert apply_future_news_date_guard(result, now=_NOW) == 0
+    assert result.dashboard == {}

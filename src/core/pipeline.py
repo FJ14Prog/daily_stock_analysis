@@ -57,6 +57,7 @@ from src.market_phase_summary import MARKET_PHASE_SUMMARY_KEY, render_market_pha
 from src.action_plan_guardrail import apply_action_plan_guardrail
 from src.earnings_event_guardrail import apply_earnings_event_notice
 from src.ex_dividend_guardrail import apply_ex_dividend_notice
+from src.news_date_guardrail import apply_future_news_date_guard
 from src.services.paper_ledger import append_ledger_records
 from src.daily_market_context_guardrail import apply_daily_market_context_guardrail
 from src.agent.final_explanation import (
@@ -957,6 +958,11 @@ class StockAnalysisPipeline:
                 apply_ex_dividend_notice(
                     result,
                     fundamental_context,
+                    report_language=getattr(result, "report_language", None)
+                    or getattr(self.config, "report_language", "zh"),
+                )
+                apply_future_news_date_guard(
+                    result,
                     report_language=getattr(result, "report_language", None)
                     or getattr(self.config, "report_language", "zh"),
                 )
@@ -1880,6 +1886,11 @@ class StockAnalysisPipeline:
                 apply_ex_dividend_notice(
                     result,
                     fundamental_context,
+                    report_language=getattr(result, "report_language", None)
+                    or getattr(self.config, "report_language", "zh"),
+                )
+                apply_future_news_date_guard(
+                    result,
                     report_language=getattr(result, "report_language", None)
                     or getattr(self.config, "report_language", "zh"),
                 )

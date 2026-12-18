@@ -13,6 +13,7 @@ separated, e.g. ``example.com,spam.net``); subdomains match.
 from __future__ import annotations
 
 import os
+import re
 from typing import FrozenSet, Optional
 from urllib.parse import urlparse
 
@@ -63,11 +64,26 @@ _ERROR_PAGE_TITLES = (
 )
 
 
+# Wire-service notices that withdraw an earlier release (2026-12-16: a PR
+# Newswire "/D I S R E G A R D - Eli Lilly and Company/" notice was cited as a
+# positive catalyst). Matched on the title's leading letters only, so spaced
+# spellings match and an ordinary headline using the word later does not.
+_RETRACTION_PREFIXES = ("disregard", "pleasedisregard", "retraction")
+_NON_LETTERS_RE = re.compile(r"[^a-z]")
+
+
+def _is_retraction_notice(heading: str) -> bool:
+    letters = _NON_LETTERS_RE.sub("", heading[:60])
+    return any(letters.startswith(prefix) for prefix in _RETRACTION_PREFIXES)
+
+
 def low_quality_reason(url: str, title: Optional[str] = None) -> Optional[str]:
     """Return why ``url`` (and its ``title``) is a low-quality news source, or None."""
     heading = str(title or "").strip().lower()
     if heading and any(heading.startswith(marker) for marker in _ERROR_PAGE_TITLES):
         return "error_page"
+    if heading and _is_retraction_notice(heading):
+        return "retracted_release"
     text = str(url or "").strip()
     if not text:
         return None

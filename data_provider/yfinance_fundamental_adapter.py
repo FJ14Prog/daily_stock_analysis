@@ -358,6 +358,7 @@ class YfinanceFundamentalAdapter:
         revenue_row = None
         net_profit_row = None
         newest_statement_date: Optional[pd.Timestamp] = None
+        statement_period: Optional[pd.Timestamp] = None
 
         try:
             income_df = ticker.quarterly_income_stmt
@@ -371,6 +372,7 @@ class YfinanceFundamentalAdapter:
             newest_statement_date = _newest_column_date(income_df)
             period = _latest_populated_date(revenue_row)
             if period is not None:
+                statement_period = period
                 report_date = period.date().isoformat()
                 statement_basis = "quarter"
                 revenue_latest = _value_at(revenue_row, period)
@@ -387,6 +389,27 @@ class YfinanceFundamentalAdapter:
                 if isinstance(cashflow_df, pd.DataFrame) and not cashflow_df.empty:
                     cashflow_row = _date_indexed(_pick_row(cashflow_df, _CASHFLOW_OP_KEYS))
                     operating_cash_flow_latest = _value_near(cashflow_row, period)
+
+        # Prefer a full TTM row whenever Yahoo's TTM aggregates (.info) cover the
+        # same latest quarter as the statements. The row then has one basis (TTM,
+        # like the PE shown elsewhere) whether or not the quarterly statements
+        # load, instead of switching between quarter and TTM from day to day.
+        # When .info lags or leads the statements, the single-quarter row stays.
+        if statement_basis == "quarter" and statement_period is not None:
+            info_quarter = _epoch_to_date(info.get("mostRecentQuarter"))
+            info_revenue = _safe_float(info.get("totalRevenue"))
+            if (
+                info_quarter
+                and info_revenue is not None
+                and abs((pd.Timestamp(info_quarter) - statement_period).days) <= _QUARTER_MATCH_TOLERANCE_DAYS
+            ):
+                revenue_latest = info_revenue
+                margin = _safe_float(info.get("profitMargins"))
+                net_profit_latest = info_revenue * margin if margin is not None else None
+                operating_cash_flow_latest = _safe_float(info.get("operatingCashflow"))
+                quarter_gross_margin = None
+                statement_basis = "ttm"
+                report_date = info_quarter
 
         # Fallback to TTM aggregates from .info only when no quarterly statement
         # is usable; the whole row is then TTM, never mixed with a quarter.
@@ -423,7 +446,7 @@ class YfinanceFundamentalAdapter:
         freshness = _statement_freshness(
             ticker,
             info,
-            report_date=report_date if statement_basis == "quarter" else None,
+            report_date=report_date if statement_period is not None else None,
             newest_statement_date=newest_statement_date,
             errors=result["errors"],
         )
