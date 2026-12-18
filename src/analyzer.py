@@ -1731,6 +1731,20 @@ def _downgrade_to_structural_hold(
     resistance: Optional[float],
     flow_bias: str,
 ) -> None:
+    # Keep what the model proposed before the structural downgrade so the paper
+    # ledger can evaluate downgraded calls (2026-12: every US buy near resistance
+    # became "Range-bound watch" with the score capped at 59; no Buy was recorded).
+    dashboard = result.dashboard if isinstance(result.dashboard, dict) else {}
+    result.dashboard = dashboard
+    try:
+        raw_score: Optional[int] = int(getattr(result, "sentiment_score", None))
+    except (TypeError, ValueError):
+        raw_score = None
+    dashboard["structural_downgrade"] = {
+        "from_decision": getattr(result, "decision_type", None),
+        "reason_key": reason_key,
+        "raw_score": raw_score,
+    }
     result.decision_type = "hold"
     _set_structural_hold_wording(
         result,
