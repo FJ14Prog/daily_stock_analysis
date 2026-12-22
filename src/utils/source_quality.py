@@ -110,7 +110,8 @@ def low_quality_reason(url: str, title: Optional[str] = None) -> Optional[str]:
     if not segments:
         # Site front page (e.g. ``https://finance.yahoo.com``): no specific story.
         return "homepage"
-    if any(segment in _QUOTE_PATH_SEGMENTS for segment in segments):
+    # "quote" also as a file name, e.g. finviz.com/quote.ashx?t=MSFT (2026-12-18).
+    if any(segment.split(".", 1)[0] in _QUOTE_PATH_SEGMENTS for segment in segments):
         return "quote_page"
     if any(marker in path for marker in _CHART_PATH_MARKERS):
         return "quote_page"

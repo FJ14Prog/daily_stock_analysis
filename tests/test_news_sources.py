@@ -333,3 +333,22 @@ def test_no_intelligence_block_is_a_no_op() -> None:
     result = SimpleNamespace(code="X", report_language="zh", news_sources=None, dashboard={})
     assert apply_future_news_date_guard(result, now=_NOW) == 0
     assert result.dashboard == {}
+
+
+def test_finviz_quote_page_is_low_quality() -> None:
+    from src.utils.source_quality import low_quality_reason
+
+    assert low_quality_reason("https://finviz.com/quote.ashx?t=MSFT&ta=1&p=d&ty=fc") == "quote_page"
+    # A news path that merely contains the word stays.
+    assert low_quality_reason("https://example.com/news/quoted-in-report-1") is None
+
+
+def test_email_html_escapes_stray_angle_brackets() -> None:
+    from src.formatters import escape_stray_angle_brackets, markdown_to_html_document
+
+    # 2026-12-21 JPM: "(MA5<MA10<MA20)" hid the rest of the line in the email.
+    html = markdown_to_html_document("Strongest Bearish Signal: alignment (MA5<MA10<MA20) persists")
+    assert "MA10" in html and "persists" in html
+    assert escape_stray_angle_brackets("a <br> b <strong>x</strong> <!-- c -->") == "a <br> b <strong>x</strong> <!-- c -->"
+    assert escape_stray_angle_brackets("1 < 2 and 3<4") == "1 < 2 and 3&lt;4"
+    assert escape_stray_angle_brackets("code `a<b` and ```\nx<y\n``` kept") == "code `a<b` and ```\nx<y\n``` kept"
