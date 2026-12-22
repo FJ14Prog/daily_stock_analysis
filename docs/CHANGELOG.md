@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- [修复] 邮件 HTML：转义模型输出中非白名单的 `<`（如 `MA5<MA10<MA20`），避免被当作未知标签导致整行后续内容在邮件中被隐藏；新闻来源过滤将 finviz `quote.ashx` 等以 quote 为文件名的行情页识别为 quote_page。
 - [改进] 模拟盘：结构性降级（如美股接近压力位的买入被降为观望）前的原始决策与评分写入 paper ledger（raw_decision / raw_score / downgrade_reason），周度复盘新增「被护栏降级的买入（影子）」分组，用于评估该护栏的实际效果。
 - [修复] 新闻质量：过滤通讯社撤稿通知（如 PR Newswire「/D I S R E G A R D/」）；美股个股检索中零相关度结果不再作为兜底进入提示词与来源列表；报告中晚于生成时间且不在来源中的新闻日期标记为「日期未核实」并写入数据局限说明。
 - [修复] 财务摘要：当 Yahoo TTM 数据与季报覆盖同一最新季度时统一显示 TTM 行，避免逐日在单季与 TTM 之间切换。

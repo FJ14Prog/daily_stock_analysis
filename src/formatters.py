@@ -101,6 +101,28 @@ def _slice_at_effective_len(s: str, effective_len: int, special_char_len: int = 
     return s_, s[len(s_):]
 
 
+# Raw HTML tags the report markdown may legitimately contain; anything else
+# that looks like a tag (e.g. "MA5<MA10<MA20" written by the model) is escaped,
+# otherwise markdown2 passes "<MA10<MA20) ..." through as an unknown tag and the
+# mail client hides the rest of the line (2026-12-21 JPM email).
+_ALLOWED_HTML_TAGS = (
+    "a|b|br|code|details|div|em|font|h[1-6]|hr|i|img|li|ol|p|pre|small|span|strong|"
+    "sub|summary|sup|table|tbody|td|th|thead|tr|u|ul"
+)
+_STRAY_LT_RE = re.compile(rf"<(?!/?(?:{_ALLOWED_HTML_TAGS})\b)(?=[A-Za-z0-9=])", re.IGNORECASE)
+_CODE_SEGMENT_RE = re.compile(r"(```.*?```|`[^`\n]*`)", re.DOTALL)
+
+
+def escape_stray_angle_brackets(markdown_text: str) -> str:
+    """Escape ``<`` that starts something that is not an allowed HTML tag, outside code."""
+    if "<" not in (markdown_text or ""):
+        return markdown_text
+    parts = _CODE_SEGMENT_RE.split(markdown_text)
+    for index in range(0, len(parts), 2):  # even indexes are outside code
+        parts[index] = _STRAY_LT_RE.sub("&lt;", parts[index])
+    return "".join(parts)
+
+
 def markdown_to_html_document(markdown_text: str) -> str:
     """
     Convert Markdown to a complete HTML document (for email, md2img, etc.).
@@ -115,7 +137,7 @@ def markdown_to_html_document(markdown_text: str) -> str:
         Full HTML document string with DOCTYPE, head, and body.
     """
     html_content = markdown2.markdown(
-        markdown_text,
+        escape_stray_angle_brackets(markdown_text),
         extras=["tables", "fenced-code-blocks", "break-on-newline", "cuddled-lists"],
     )
 
