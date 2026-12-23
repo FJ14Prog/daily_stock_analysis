@@ -193,6 +193,8 @@ LONGBRIDGE_OAUTH_TOKEN_CACHE_B64=your_token_cache_base64
 
 FINNHUB_API_KEY=your_finnhub_key
 ALPHAVANTAGE_API_KEY=your_alphavantage_key
+# Optional: fills a US session Yahoo has not published yet (free plan, 250 calls/day)
+FMP_API_KEY=your_fmp_key
 ```
 
 如果仍使用 Legacy Longbridge 凭证，也可以继续配置：

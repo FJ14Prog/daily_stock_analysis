@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- [改进] 美股交易日补齐：Yahoo 缺少报告交易日的有效 K 线时，美股指数（SPX/IXIC/DJI/VIX）与个股行情改用 Financial Modeling Prep（FMP）该交易日的日线（需配置 `FMP_API_KEY`，免费版每日 250 次，每个代码/交易日最多请求一次）；FMP 也无数据时保持原有“数据过期”提示。
 - [修复] 交易日数据缺失防护：Yahoo 对报告交易日返回 NaN 行时（2026-12-22），美股指数丢弃 NaN 行且该日无有效 K 线时不再以前一交易日冒充；市场信号平均涨跌幅排除 NaN；个股行情日期早于报告交易日时在卡片顶部与数据局限中标注“数据过期”，且不写入 paper ledger；paper 评估排除 2026-12-22（该日记录使用了 12-21 的价格）。
 - [修复] 邮件 HTML：转义模型输出中非白名单的 `<`（如 `MA5<MA10<MA20`），避免被当作未知标签导致整行后续内容在邮件中被隐藏；新闻来源过滤将 finviz `quote.ashx` 等以 quote 为文件名的行情页识别为 quote_page。
 - [改进] 模拟盘：结构性降级（如美股接近压力位的买入被降为观望）前的原始决策与评分写入 paper ledger（raw_decision / raw_score / downgrade_reason），周度复盘新增「被护栏降级的买入（影子）」分组，用于评估该护栏的实际效果。

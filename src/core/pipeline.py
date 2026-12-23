@@ -525,6 +525,7 @@ class StockAnalysisPipeline:
             try:
                 if self.config.enable_realtime_quote:
                     realtime_quote = self.fetcher_manager.get_realtime_quote(code, log_final_failure=False)
+                    realtime_quote = self._backfill_stale_us_quote(realtime_quote, code, market)
                     if realtime_quote:
                         # 股票使用实时行情名称；指数保持注册表中文名为权威显示名。
                         if realtime_quote.name and not is_index:
@@ -2952,6 +2953,29 @@ class StockAnalysisPipeline:
             return "短期走弱 🔽"
         else:
             return "震荡整理 ↔️"
+
+    @classmethod
+    def _backfill_stale_us_quote(cls, realtime_quote: Any, code: str, market: Optional[str]) -> Any:
+        """Reprice a US quote from FMP when it belongs to an older session than
+        the one being reported (2026-12-22: Yahoo had no bar, quotes were 12-21)."""
+        if realtime_quote is None or market != "us":
+            return realtime_quote
+        quote_session = cls._quote_session_date(realtime_quote)
+        if quote_session is None:
+            return realtime_quote
+        try:
+            expected_session = resolve_report_date("us")
+        except Exception:
+            return realtime_quote
+        if expected_session is None or quote_session >= expected_session:
+            return realtime_quote
+        try:
+            from data_provider.fmp_eod import backfill_quote
+
+            return backfill_quote(realtime_quote, str(code).strip().upper(), expected_session)
+        except Exception as exc:
+            logger.warning("[FMP] %s: quote backfill failed: %s", code, type(exc).__name__)
+            return realtime_quote
 
     @staticmethod
     def _quote_session_date(realtime_quote: Any) -> Optional[date]:
