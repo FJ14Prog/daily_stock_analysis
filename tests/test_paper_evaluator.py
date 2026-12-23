@@ -302,3 +302,14 @@ def test_downgraded_buy_is_its_own_group() -> None:
     summary = summarize([row])
     assert summary[GROUP_DOWNGRADED_BUY]["signals"] == 1
     assert "Buy downgraded by guardrail (shadow)" in render_summary_markdown(summary, as_of="2026-11-28", config=ZERO_COST)
+
+
+def test_excluded_session_records_are_dropped() -> None:
+    from src.services.paper_evaluator import EXCLUDED_SESSIONS
+
+    assert "2026-12-22" in EXCLUDED_SESSIONS
+    kept = dedupe_ledger([
+        _signal(session_date="2026-12-22", ticker="NVDA"),
+        _signal(session_date="2026-12-21", ticker="NVDA"),
+    ])
+    assert [r["session_date"] for r in kept] == ["2026-12-21"]

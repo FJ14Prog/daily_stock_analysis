@@ -11,6 +11,7 @@
 """
 
 import logging
+import math
 import re
 import time
 from dataclasses import dataclass, field
@@ -1438,10 +1439,13 @@ Focus on index trend, liquidity, and sector rotation to shape the next-session t
     @staticmethod
     def _get_directional_index_changes(overview: MarketOverview) -> List[float]:
         """Exclude VIX volatility returns from the directional index average."""
+        # NaN changes (missing session data, 2026-12-22) must not reach the
+        # average: "+nan%" produced a bogus 68/100 risk-on signal.
         return [
             idx.change_pct
             for idx in overview.indices
             if idx.change_pct is not None
+            and not math.isnan(float(idx.change_pct))
             and str(idx.code or "").strip().upper() not in {"VIX", "^VIX"}
         ]
 

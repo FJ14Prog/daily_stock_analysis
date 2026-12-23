@@ -45,6 +45,13 @@ def build_ledger_record(
     if not code:
         return None
 
+    # Price data older than the session (e.g. Yahoo had no bar for it): the
+    # record would carry another session's prices under this session's date.
+    from src.session_freshness_guardrail import is_stale_session
+
+    if is_stale_session(result):
+        return None
+
     points = extract_sniper_points(result)
     ideal = points.get("ideal_buy")
     stop = points.get("stop_loss")
