@@ -84,10 +84,23 @@ EVALUATION_FIELDS = (
 # --------------------------------------------------------------------------- ledger
 
 
+# Sessions whose ledger records were built on another session's prices and are
+# left out of the evaluation. Records are append-only on the paper-ledger branch,
+# so known-bad sessions are excluded here, with the reason, instead of edited.
+EXCLUDED_SESSIONS: Dict[str, str] = {
+    "2026-12-22": "Yahoo had no valid bar for 2026-12-22; the run used 2026-12-21 prices",
+}
+
+
 def dedupe_ledger(records: Iterable[Mapping[str, Any]]) -> List[Dict[str, Any]]:
-    """Keep the last record per (session_date, ticker); stable output order."""
+    """Keep the last record per (session_date, ticker); stable output order.
+
+    Records of ``EXCLUDED_SESSIONS`` are dropped.
+    """
     latest: Dict[tuple, Dict[str, Any]] = {}
     for record in records:
+        if str(record.get("session_date") or "")[:10] in EXCLUDED_SESSIONS:
+            continue
         key = (record.get("session_date"), record.get("ticker"))
         if not all(key):
             continue

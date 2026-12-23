@@ -49,6 +49,25 @@ class TestFetchYfTickerData(unittest.TestCase):
         from data_provider.yfinance_fetcher import YfinanceFetcher
         self.fetcher = YfinanceFetcher()
 
+    def test_nan_session_bar_is_skipped_not_replaced_by_previous_day(self):
+        """2026-12-22: Yahoo returned a NaN row for the session; never report the prior day as it."""
+        from datetime import date
+        hist = pd.DataFrame({
+            'Close': [7301.33, 7349.16, float('nan')],
+            'Open': [7199.0, 7345.0, float('nan')],
+            'High': [7317.0, 7366.0, float('nan')],
+            'Low': [7181.0, 7316.0, float('nan')],
+            'Volume': [1.0, 1.0, float('nan')],
+        }, index=pd.DatetimeIndex(['2026-12-18', '2026-12-21', '2026-12-22']))
+        mock_yf = _make_mock_yf(hist)
+        result = self.fetcher._fetch_yf_ticker_data(
+            mock_yf, '^GSPC', 'S&P 500', 'SPX', session_date=date(2026, 12, 22)
+        )
+        self.assertIsNone(result)
+        # Without a session date the NaN row is still dropped and the last valid bar used.
+        result = self.fetcher._fetch_yf_ticker_data(mock_yf, '^GSPC', 'S&P 500', 'SPX')
+        self.assertAlmostEqual(result['current'], 7349.16)
+
     def test_returns_dict_with_correct_fields(self):
         """正常数据应返回包含 code/name/current/change_pct 等字段的字典"""
         mock_hist = _make_mock_hist(close=5100.0, prev_close=5000.0)
@@ -94,8 +113,14 @@ class TestGetUsMainIndices(unittest.TestCase):
     """_get_us_main_indices 美股指数批量获取测试"""
 
     def setUp(self):
+        from datetime import date
         from data_provider.yfinance_fetcher import YfinanceFetcher
         self.fetcher = YfinanceFetcher()
+        # Mock bars end on 2025-02-17; the report session must match it, since a
+        # session without a valid bar is now skipped.
+        session_patch = patch('src.core.trading_calendar.resolve_report_date', return_value=date(2025, 2, 17))
+        session_patch.start()
+        self.addCleanup(session_patch.stop)
 
     @patch('data_provider.yfinance_fetcher.get_us_index_yf_symbol')
     def test_returns_list_when_mock_succeeds(self, mock_get_symbol):

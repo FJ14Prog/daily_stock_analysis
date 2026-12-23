@@ -346,6 +346,24 @@ class YfinanceFetcher(BaseFetcher):
                 hist = hist[keep]
             if hist.empty:
                 return None
+        # Yahoo can return a row whose prices are NaN for a session it has not
+        # filled yet (2026-12-22: every US index and stock). Drop such rows, and
+        # when the requested session itself has no valid bar, return None rather
+        # than presenting the previous session as the requested one.
+        if 'Close' in hist.columns:
+            hist = hist[hist['Close'].notna()]
+            if hist.empty:
+                return None
+        if session_date is not None:
+            last_bar = pd.Timestamp(hist.index[-1]).date()
+            if last_bar < session_date:
+                logger.warning(
+                    "[Yfinance] %s: no valid bar for session %s (latest %s); skipped",
+                    yf_code,
+                    session_date,
+                    last_bar,
+                )
+                return None
         today_row = hist.iloc[-1]
         prev_row = hist.iloc[-2] if len(hist) > 1 else today_row
         price = float(today_row['Close'])

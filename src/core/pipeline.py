@@ -58,6 +58,8 @@ from src.action_plan_guardrail import apply_action_plan_guardrail
 from src.earnings_event_guardrail import apply_earnings_event_notice
 from src.ex_dividend_guardrail import apply_ex_dividend_notice
 from src.news_date_guardrail import apply_future_news_date_guard
+from src.session_freshness_guardrail import apply_stale_session_notice
+from src.core.trading_calendar import resolve_report_date
 from src.services.paper_ledger import append_ledger_records
 from src.daily_market_context_guardrail import apply_daily_market_context_guardrail
 from src.agent.final_explanation import (
@@ -966,6 +968,18 @@ class StockAnalysisPipeline:
                     report_language=getattr(result, "report_language", None)
                     or getattr(self.config, "report_language", "zh"),
                 )
+                if market == "us":
+                    try:
+                        expected_session = resolve_report_date(market)
+                    except Exception:
+                        expected_session = None
+                    apply_stale_session_notice(
+                        result,
+                        quote_date=(enhanced_context.get("realtime") or {}).get("quote_date"),
+                        expected_session=expected_session,
+                        report_language=getattr(result, "report_language", None)
+                        or getattr(self.config, "report_language", "zh"),
+                    )
                 market_context_adjustments = apply_daily_market_context_guardrail(
                     result,
                     daily_market_context=enhanced_context.get("daily_market_context"),
@@ -1132,6 +1146,7 @@ class StockAnalysisPipeline:
                 'is_stale': getattr(realtime_quote, 'is_stale', None),
                 'stale_seconds': getattr(realtime_quote, 'stale_seconds', None),
                 'fallback_from': getattr(realtime_quote, 'fallback_from', None),
+                'quote_date': getattr(realtime_quote, 'quote_date', None),
             }
             # 移除 None 值以减少上下文大小
             enhanced['realtime'] = {k: v for k, v in enhanced['realtime'].items() if v is not None}

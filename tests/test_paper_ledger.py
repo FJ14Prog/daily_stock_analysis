@@ -118,3 +118,37 @@ def test_workflow_wires_ledger_branch() -> None:
     assert "steps.paper_ledger.outcome == 'success'" in push["if"]
     analysis_script = steps["Run stock analysis"]["run"]
     assert 'export PAPER_LEDGER_FILE="paper-ledger/signals.jsonl"' in analysis_script
+
+
+def test_stale_session_notice_marks_report_and_skips_ledger() -> None:
+    from types import SimpleNamespace
+
+    from src.services.paper_ledger import build_ledger_record
+    from src.session_freshness_guardrail import apply_stale_session_notice, is_stale_session
+
+    result = SimpleNamespace(
+        code="NVDA",
+        name="NVIDIA",
+        success=True,
+        report_language="en",
+        decision_type="hold",
+        action="watch",
+        operation_advice="Watch",
+        sentiment_score=48,
+        current_price=141.44,
+        change_pct=0.16,
+        dashboard={
+            "core_conclusion": {"one_sentence": "Stay on the sidelines."},
+            "phase_decision": {"data_limitations": ["Chip data unavailable"]},
+        },
+    )
+    assert apply_stale_session_notice(result, quote_date="2026-12-21", expected_session="2026-12-22") is True
+    assert is_stale_session(result)
+    limitations = result.dashboard["phase_decision"]["data_limitations"]
+    assert limitations[0].startswith("⚠️ Stale data") and "2026-12-21" in limitations[0]
+    assert result.dashboard["core_conclusion"]["one_sentence"].startswith("⚠️ Stale data")
+    assert build_ledger_record(result) is None
+    # Same-day data is not flagged.
+    fresh = SimpleNamespace(code="KO", report_language="en", dashboard={})
+    assert apply_stale_session_notice(fresh, quote_date="2026-12-22", expected_session="2026-12-22") is False
+    assert not is_stale_session(fresh)
