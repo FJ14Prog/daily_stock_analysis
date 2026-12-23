@@ -68,6 +68,30 @@ class TestFetchYfTickerData(unittest.TestCase):
         result = self.fetcher._fetch_yf_ticker_data(mock_yf, '^GSPC', 'S&P 500', 'SPX')
         self.assertAlmostEqual(result['current'], 7349.16)
 
+    def test_missing_session_bar_is_filled_from_fmp(self):
+        """When FMP has the session Yahoo lacks, the index uses FMP's bar and prior close."""
+        from datetime import date
+        hist = pd.DataFrame({
+            'Close': [7301.33, 7349.16, float('nan')],
+            'Open': [7199.0, 7345.0, float('nan')],
+            'High': [7317.0, 7366.0, float('nan')],
+            'Low': [7181.0, 7316.0, float('nan')],
+            'Volume': [1.0, 1.0, float('nan')],
+        }, index=pd.DatetimeIndex(['2026-12-18', '2026-12-21', '2026-12-22']))
+        session_bar = {'date': date(2026, 12, 22), 'open': 7350.0, 'high': 7360.0,
+                       'low': 7300.0, 'close': 7318.07, 'volume': 2678926000.0}
+        prev_bar = {'date': date(2026, 12, 21), 'open': 7345.0, 'high': 7366.0,
+                    'low': 7316.0, 'close': 7349.16, 'volume': 5255780000.0}
+        with patch('data_provider.fmp_eod.fetch_session_bars', return_value=(session_bar, prev_bar)) as fmp:
+            result = self.fetcher._fetch_yf_ticker_data(
+                _make_mock_yf(hist), '^GSPC', 'S&P 500', 'SPX', session_date=date(2026, 12, 22)
+            )
+        fmp.assert_called_once_with('^GSPC', date(2026, 12, 22))
+        self.assertAlmostEqual(result['current'], 7318.07)
+        self.assertAlmostEqual(result['prev_close'], 7349.16)
+        self.assertAlmostEqual(result['change_pct'], (7318.07 - 7349.16) / 7349.16 * 100)
+        self.assertEqual(result['data_source'], 'fmp')
+
     def test_returns_dict_with_correct_fields(self):
         """正常数据应返回包含 code/name/current/change_pct 等字段的字典"""
         mock_hist = _make_mock_hist(close=5100.0, prev_close=5000.0)

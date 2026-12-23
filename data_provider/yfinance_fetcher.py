@@ -357,6 +357,9 @@ class YfinanceFetcher(BaseFetcher):
         if session_date is not None:
             last_bar = pd.Timestamp(hist.index[-1]).date()
             if last_bar < session_date:
+                backfilled = self._fmp_session_ticker_data(yf_code, name, return_code, session_date)
+                if backfilled is not None:
+                    return backfilled
                 logger.warning(
                     "[Yfinance] %s: no valid bar for session %s (latest %s); skipped",
                     yf_code,
@@ -387,6 +390,44 @@ class YfinanceFetcher(BaseFetcher):
             'volume': float(today_row['Volume']),
             'amount': 0.0,  # Yahoo Finance 不提供准确成交额
             'amplitude': amplitude,
+        }
+
+    @staticmethod
+    def _fmp_session_ticker_data(
+        yf_code: str,
+        name: str,
+        return_code: str,
+        session_date: date,
+    ) -> Optional[Dict[str, Any]]:
+        """Build the index dict from FMP when Yahoo lacks ``session_date``."""
+        from .fmp_eod import fetch_session_bars
+
+        bars = fetch_session_bars(yf_code, session_date)
+        if bars is None:
+            return None
+        session_bar, prev_bar = bars
+        price = session_bar['close']
+        prev_close = prev_bar['close']
+        change = price - prev_close
+        logger.info(
+            "[Yfinance] %s: session %s missing on Yahoo; using FMP bar",
+            yf_code,
+            session_date,
+        )
+        return {
+            'code': return_code,
+            'name': name,
+            'current': price,
+            'change': change,
+            'change_pct': (change / prev_close) * 100,
+            'open': session_bar['open'],
+            'high': session_bar['high'],
+            'low': session_bar['low'],
+            'prev_close': prev_close,
+            'volume': session_bar['volume'],
+            'amount': 0.0,
+            'amplitude': (session_bar['high'] - session_bar['low']) / prev_close * 100,
+            'data_source': 'fmp',
         }
 
     def get_main_indices(self, region: str = "cn") -> Optional[List[Dict[str, Any]]]:
