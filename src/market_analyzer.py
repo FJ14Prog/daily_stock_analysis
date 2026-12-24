@@ -869,12 +869,15 @@ Focus on index trend, liquidity, and sector rotation to shape the next-session t
             
             # 根据 region 设置搜索上下文名称，避免美股搜索被解读为 A 股语境
             market_name = market_names.get(self.region, "大盘")
+            # English US review: drop sources titled in Chinese/Japanese/Korean.
+            exclude_cjk_titles = self.region == "us" and review_language != "zh"
             for query in search_queries:
                 response = self.search_service.search_stock_news(
                     stock_code="market",
                     stock_name=market_name,
                     max_results=3,
-                    focus_keywords=query.split()
+                    focus_keywords=query.split(),
+                    exclude_cjk_titles=exclude_cjk_titles,
                 )
                 if response and response.results:
                     all_news.extend(response.results)

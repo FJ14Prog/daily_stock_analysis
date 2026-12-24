@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import os
 import re
+from datetime import date
 from typing import FrozenSet, Optional
 from urllib.parse import urlparse
 
@@ -116,3 +117,40 @@ def low_quality_reason(url: str, title: Optional[str] = None) -> Optional[str]:
     if any(marker in path for marker in _CHART_PATH_MARKERS):
         return "quote_page"
     return None
+
+
+# Chinese/Japanese/Korean script (Han, kana, Hangul).  US reports are written in
+# English; a source titled in these scripts cannot be checked by the reader.
+_CJK_TEXT_RE = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]")
+
+# A full calendar date inside a URL path, e.g. ``.../alert-name-2025-08-15`` or
+# ``/2026/12/22/``.
+_URL_DATE_RE = re.compile(r"(?<!\d)(20\d{2})[-/_](0[1-9]|1[0-2])[-/_](0[1-9]|[12]\d|3[01])(?!\d)")
+
+
+def has_cjk_text(text: Optional[str]) -> bool:
+    """True when ``text`` contains Chinese, Japanese or Korean characters."""
+    return bool(text and _CJK_TEXT_RE.search(text))
+
+
+def url_embedded_date(url: Optional[str]) -> Optional[date]:
+    """Return the latest full date written in the URL path, if any.
+
+    Aggregators such as MarketBeat serve old alerts under a stock page and the
+    search provider dates them on the day they are crawled (2026-12-23 results
+    whose URLs end in ``-2025-08-15``).  The date in the URL is the publication
+    date of that content.
+    """
+    if not url:
+        return None
+    try:
+        path = urlparse(url).path or ""
+    except ValueError:
+        return None
+    found = []
+    for year, month, day in _URL_DATE_RE.findall(path):
+        try:
+            found.append(date(int(year), int(month), int(day)))
+        except ValueError:
+            continue
+    return max(found) if found else None

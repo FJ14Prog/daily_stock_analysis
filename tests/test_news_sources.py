@@ -352,3 +352,96 @@ def test_email_html_escapes_stray_angle_brackets() -> None:
     assert escape_stray_angle_brackets("a <br> b <strong>x</strong> <!-- c -->") == "a <br> b <strong>x</strong> <!-- c -->"
     assert escape_stray_angle_brackets("1 < 2 and 3<4") == "1 < 2 and 3&lt;4"
     assert escape_stray_angle_brackets("code `a<b` and ```\nx<y\n``` kept") == "code `a<b` and ```\nx<y\n``` kept"
+
+
+def test_url_embedded_date_and_cjk_detection() -> None:
+    from datetime import date
+
+    from src.utils.source_quality import has_cjk_text, url_embedded_date
+
+    # 2026-12-23 AAPL source dated "today" by the provider, URL from 2025.
+    assert url_embedded_date(
+        "https://www.marketbeat.com/instant-alerts/filing-apple-inc-nasdaqaapl-stock-position-cut-2025-08-15"
+    ) == date(2025, 8, 15)
+    assert url_embedded_date("https://www.bloomberg.com/news/articles/2026-12-22/stock-market-today") == date(2026, 12, 22)
+    assert url_embedded_date("https://example.com/2026/12/22/story") == date(2026, 12, 22)
+    assert url_embedded_date("https://example.com/q3-2025-earnings-1234") is None
+    assert url_embedded_date("https://example.com/2026-13-45/bad") is None
+    assert has_cjk_text("大摩首席美股策略師堅定看多")
+    assert has_cjk_text("トヨタ") and has_cjk_text("삼성전자")
+    assert not has_cjk_text("Stock Market Today: Dow, S&P Live Updates")
+
+
+def _dated(title: str, published: str, url: str) -> SearchResult:
+    return SearchResult(title=title, snippet="s", url=url, source="example.com", published_date=published)
+
+
+def test_filter_redates_from_url_and_drops_cjk_titles() -> None:
+    from datetime import datetime, timedelta
+
+    today = datetime.now().date()
+    old = (today - timedelta(days=30)).isoformat()
+    service = SearchService(bocha_keys=["dummy"], searxng_public_instances_enabled=False, news_max_age_days=3)
+    response = SearchResponse(
+        query="q",
+        provider="Mock",
+        success=True,
+        results=[
+            _dated("Apple stock position cut", today.isoformat(), f"https://www.marketbeat.com/instant-alerts/apple-{old}"),
+            _dated("大摩首席美股策略師堅定看多", today.isoformat(), "https://hao.cnyes.com/post/283849"),
+            _dated("Stock Market Today", today.isoformat(), f"https://www.bloomberg.com/news/articles/{today.isoformat()}/live"),
+        ],
+    )
+    kept = service._filter_news_response(
+        response, search_days=3, max_results=10, log_scope="t", exclude_cjk_titles=True
+    )
+    assert [item.title for item in kept.results] == ["Stock Market Today"]
+    # Without the language flag the CJK source stays; the re-dated alert is still dropped.
+    kept = service._filter_news_response(response, search_days=3, max_results=10, log_scope="t")
+    assert [item.title for item in kept.results] == ["大摩首席美股策略師堅定看多", "Stock Market Today"]
+
+
+def test_us_stock_news_drops_cjk_titles_only_for_english_reports() -> None:
+    from datetime import datetime
+    from unittest.mock import MagicMock, patch
+
+    fresh = datetime.now().date().isoformat()
+    response = SearchResponse(
+        query="q",
+        provider="Mock",
+        success=True,
+        results=[
+            _dated("苹果 AAPL 股价上涨", fresh, "https://finance.example.invalid/news/aapl-zh"),
+            _dated("Apple AAPL shares rise on services growth", fresh, "https://finance.example.invalid/news/aapl-en"),
+        ],
+    )
+
+    def titles(english: bool) -> list:
+        service = SearchService(bocha_keys=["dummy"], searxng_public_instances_enabled=False, news_max_age_days=3)
+        service._providers[0].search = MagicMock(return_value=response)
+        with patch.object(SearchService, "_report_language_is_english", return_value=english):
+            return [item.title for item in service.search_stock_news("AAPL", "Apple Inc.", max_results=5).results]
+
+    assert "苹果 AAPL 股价上涨" not in titles(True)
+    assert "Apple AAPL shares rise on services growth" in titles(True)
+    assert "苹果 AAPL 股价上涨" in titles(False)
+
+
+def test_us_market_review_queries_are_english_and_drop_cjk() -> None:
+    from unittest.mock import MagicMock
+
+    from src.core.market_profile import US_PROFILE
+    from src.market_analyzer import MarketAnalyzer
+    from src.utils.source_quality import has_cjk_text
+
+    assert not any(has_cjk_text(query) for query in US_PROFILE.news_queries)
+
+    analyzer = MarketAnalyzer.__new__(MarketAnalyzer)
+    analyzer.region = "us"
+    analyzer.profile = US_PROFILE
+    analyzer.search_service = MagicMock()
+    analyzer.search_service.search_stock_news.return_value = SearchResponse(query="q", results=[], provider="Mock", success=True)
+    analyzer._get_review_language = lambda: "en"
+    analyzer.search_market_news()
+    calls = analyzer.search_service.search_stock_news.call_args_list
+    assert calls and all(call.kwargs["exclude_cjk_titles"] is True for call in calls)

@@ -44,7 +44,7 @@ US_PROFILE = MarketProfile(
     region="us",
     mood_index_code="SPX",
     news_queries=[
-        "美股 大盘",
+        "Wall Street stocks today",
         "US stock market",
         "S&P 500 NASDAQ",
     ],

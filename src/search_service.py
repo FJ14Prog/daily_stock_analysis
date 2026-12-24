@@ -45,7 +45,7 @@ from src.data.stock_mapping import (
 )
 from src.services.run_diagnostics import record_provider_run, record_provider_run_started
 
-from src.utils.source_quality import low_quality_reason
+from src.utils.source_quality import has_cjk_text, low_quality_reason, url_embedded_date
 
 logger = logging.getLogger(__name__)
 
@@ -2631,6 +2631,17 @@ class SearchService:
         """Return True when the input contains CJK characters."""
         return bool(value and cls._CHINESE_TEXT_RE.search(value))
 
+    @staticmethod
+    def _report_language_is_english() -> bool:
+        """True when reports are generated in English (REPORT_LANGUAGE=en)."""
+        try:
+            from src.config import get_config
+            from src.report_language import normalize_report_language
+
+            return normalize_report_language(getattr(get_config(), "report_language", None)) == "en"
+        except Exception:
+            return False
+
     @classmethod
     def _is_us_stock(cls, stock_code: str) -> bool:
         """判断是否为美股/美股指数代码。"""
@@ -3766,8 +3777,14 @@ class SearchService:
         max_results: int,
         log_scope: str,
         keep_unknown: bool = False,
+        exclude_cjk_titles: bool = False,
     ) -> SearchResponse:
-        """Hard-filter results by published_date recency and normalize date strings."""
+        """Hard-filter results by published_date recency and normalize date strings.
+
+        A full date in the URL path that is earlier than the provider date wins
+        (old alerts re-dated on crawl).  ``exclude_cjk_titles`` drops results
+        titled in Chinese/Japanese/Korean (English-language US reports).
+        """
         if not response.success or not response.results:
             return response
 
@@ -3781,11 +3798,20 @@ class SearchService:
         dropped_future = 0
 
         dropped_low_quality = 0
+        dropped_language = 0
+        redated_from_url = 0
         for item in response.results:
             if low_quality_reason(item.url, getattr(item, "title", None)):
                 dropped_low_quality += 1
                 continue
+            if exclude_cjk_titles and has_cjk_text(getattr(item, "title", None)):
+                dropped_language += 1
+                continue
             published = self._normalize_news_publish_date(item.published_date)
+            url_date = url_embedded_date(item.url)
+            if url_date is not None and (published is None or url_date < published):
+                published = url_date
+                redated_from_url += 1
             if published is None:
                 if keep_unknown:
                     filtered.append(
@@ -3829,9 +3855,9 @@ class SearchService:
             if len(filtered) >= max_results:
                 break
 
-        if dropped_unknown or dropped_old or dropped_future or dropped_low_quality:
+        if dropped_unknown or dropped_old or dropped_future or dropped_low_quality or dropped_language or redated_from_url:
             logger.info(
-                "[新闻过滤] %s: provider=%s, total=%s, kept=%s, drop_unknown=%s, drop_old=%s, drop_future=%s, drop_low_quality=%s, window=[%s,%s]",
+                "[新闻过滤] %s: provider=%s, total=%s, kept=%s, drop_unknown=%s, drop_old=%s, drop_future=%s, drop_low_quality=%s, drop_language=%s, redated_from_url=%s, window=[%s,%s]",
                 log_scope,
                 response.provider,
                 len(response.results),
@@ -3840,6 +3866,8 @@ class SearchService:
                 dropped_old,
                 dropped_future,
                 dropped_low_quality,
+                dropped_language,
+                redated_from_url,
                 earliest.isoformat(),
                 latest.isoformat(),
             )
@@ -4102,7 +4130,8 @@ class SearchService:
         stock_code: str,
         stock_name: str,
         max_results: int = 5,
-        focus_keywords: Optional[List[str]] = None
+        focus_keywords: Optional[List[str]] = None,
+        exclude_cjk_titles: Optional[bool] = None,
     ) -> SearchResponse:
         """
         搜索股票相关新闻
@@ -4125,6 +4154,13 @@ class SearchService:
             stock_name,
             focus_keywords=focus_keywords,
         )
+        if exclude_cjk_titles is None:
+            # English-language US stock reports: drop CJK-titled sources.
+            exclude_cjk_titles = (
+                self._is_us_stock(stock_code)
+                and not prefer_chinese
+                and self._report_language_is_english()
+            )
 
         # 构建搜索查询（优化搜索效果）
         is_foreign = self._is_foreign_stock(stock_code)
@@ -4184,6 +4220,7 @@ class SearchService:
             (
                 f"{query}|target={stock_code}:{stock_name}|"
                 f"news_pref={'zh' if prefer_chinese else 'default'}"
+                f"{'|cjk=drop' if exclude_cjk_titles else ''}"
             ),
             max_results,
             search_days,
@@ -4250,6 +4287,7 @@ class SearchService:
                     search_days=search_days,
                     max_results=provider_max_results,
                     log_scope=f"{stock_code}:{provider.name}:stock_news",
+                    exclude_cjk_titles=bool(exclude_cjk_titles),
                 )
                 had_provider_success = had_provider_success or bool(response.success)
 
