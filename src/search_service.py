@@ -4754,6 +4754,21 @@ class SearchService:
         
         return results
     
+    @staticmethod
+    def _intel_date_tag(published_date: Optional[str], earliest: date) -> str:
+        """Date tag for one intel line; undated or out-of-window items are background only.
+
+        Analyst/reference pages come from a long lookback and are often undated
+        evergreen pages (2026-12-24: an undated AAPL price-target page was
+        reported as a 2026-12-23 risk alert).
+        """
+        iso = _iso_date_prefix(published_date)
+        if iso is None:
+            return " [undated — 仅作背景 / background only]"
+        if date.fromisoformat(iso) < earliest:
+            return f" [{iso} — 仅作背景 / background only]"
+        return f" [{iso}]"
+
     def format_intel_report(self, intel_results: Dict[str, SearchResponse], stock_name: str) -> str:
         """
         格式化情报搜索结果为报告
@@ -4765,7 +4780,20 @@ class SearchService:
         Returns:
             格式化的情报报告文本
         """
-        lines = [f"【{stock_name} 情报搜索结果】", "（方括号内为文章发布日期，不一定是事件发生日期 / dates in brackets are publication dates, not necessarily event dates）"]
+        try:
+            window_days = int(self._effective_news_window_days())
+        except Exception:  # partially initialised service (tests, adapters)
+            window_days = 3
+        earliest = datetime.now().date() - timedelta(days=max(0, window_days - 1))
+        lines = [
+            f"【{stock_name} 情报搜索结果】",
+            "（方括号内为文章发布日期，不一定是事件发生日期 / dates in brackets are publication dates, not necessarily event dates）",
+            (
+                f"（标记「仅作背景」的条目无日期或早于近{window_days}日，只能作背景参考，不得写入风险警报/利好催化/最新消息，"
+                f"也不得标注为近期日期 / items marked \"background only\" are undated or older than {window_days} days: "
+                "use them as context only, never in risk_alerts / positive_catalysts / latest_news, and never give them a recent date）"
+            ),
+        ]
         
         # 维度展示顺序
         display_order = INTEL_DISPLAY_ORDER
@@ -4792,8 +4820,7 @@ class SearchService:
             if resp.success and resp.results:
                 # 增加显示条数
                 for i, r in enumerate(resp.results[:INTEL_RESULTS_PER_DIMENSION], 1):
-                    date_str = f" [{r.published_date}]" if r.published_date else ""
-                    lines.append(f"  {i}. {r.title}{date_str}")
+                    lines.append(f"  {i}. {r.title}{self._intel_date_tag(r.published_date, earliest)}")
                     # 如果摘要太短，可能信息量不足
                     snippet = r.snippet[:150] if len(r.snippet) > 20 else r.snippet
                     lines.append(f"     {snippet}...")
