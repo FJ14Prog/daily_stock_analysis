@@ -5282,6 +5282,7 @@ Below are the news search results for **{stock_name}({code})** from the last {ne
    - The date in brackets is the article's publication date, not necessarily when the event happened. Write it as `[YYYY-MM-DD]`; if the article reports an earlier event (results, filings, rulings, launches), state that event's date in the text, e.g. `[2026-11-20] Q1 results (reported 2026-10-28) beat estimates`. Never present an old event as new
    - Ignore all news older than the last {news_window_days} days
    - Ignore all news whose publication date is unknown or cannot be determined
+   - Items tagged `background only` (undated or older than {news_window_days} days, e.g. analyst or reference pages) may inform valuation or consensus context only: never put them in `risk_alerts`, `positive_catalysts` or `latest_news`, and never attach a recent date to them
 
 ```
 {news_context}
@@ -5298,6 +5299,7 @@ Below are the news search results for **{stock_name}({code})** from the last {ne
    - 方括号中的日期为文章发布日期，不一定是事件发生日期；格式写为 `[YYYY-MM-DD]`。若文章报道的是更早发生的事件（财报、公告、判决、发布会等），须在正文中注明事件日期，例如 `[2026-11-20] 一季度业绩（2026-10-28 发布）超预期`，不得把旧事件写成新事件
    - 超出近{news_window_days}日窗口的新闻一律忽略
    - 时间未知、无法确定发布日期的新闻一律忽略
+   - 标记「仅作背景 / background only」的条目（无日期或早于近{news_window_days}日，如机构分析、参考页面）只能用于估值或一致预期等背景，不得写入 `risk_alerts` / `positive_catalysts` / `latest_news`，也不得标注近期日期
 
 ```
 {news_context}

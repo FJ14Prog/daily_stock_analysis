@@ -82,7 +82,10 @@ def test_render_sources_block() -> None:
     items.append({"date": None, "source": "quotes.example.com", "title": "Quote page", "url": "https://quotes.example.com/q?a=(1)", "undated": True})
     payload = {"window_days": 3, "items": items}
     lines = NotificationService._news_sources_lines(_result(payload), get_report_labels("en"))
-    assert lines[1] == "**📎 Sources** (publication dates, last 3 days):"
+    assert lines[1] == (
+        "**📎 Sources** (publication dates; news from the last 3 days, older or undated items are "
+        "analyst/reference pages used as background only):"
+    )
     # Domain inside the link text (no bare auto-linked domain).
     assert lines[2] == "- 2026-11-19 · [Headline 1 (x) — news.example.com](https://news.example.com/1)"
     assert lines[4] == "- undated · [Quote page — quotes.example.com](https://quotes.example.com/q?a=%281%29)"
@@ -445,3 +448,39 @@ def test_us_market_review_queries_are_english_and_drop_cjk() -> None:
     analyzer.search_market_news()
     calls = analyzer.search_service.search_stock_news.call_args_list
     assert calls and all(call.kwargs["exclude_cjk_titles"] is True for call in calls)
+
+
+def test_intel_report_marks_undated_and_old_items_as_background() -> None:
+    from datetime import datetime, timedelta
+
+    today = datetime.now().date()
+    service = SearchService(bocha_keys=["dummy"], searxng_public_instances_enabled=False, news_max_age_days=3)
+    intel = {
+        "market_analysis": SearchResponse(
+            query="q",
+            provider="Tavily",
+            success=True,
+            results=[
+                _dated("Apple 11 Analysts Update Price Targets", None, "https://example.com/a"),
+                _dated("Barclays lifts target", (today - timedelta(days=39)).isoformat(), "https://example.com/b"),
+                _dated("Fresh analyst note", today.isoformat(), "https://example.com/c"),
+            ],
+        )
+    }
+    text = service.format_intel_report(intel, "Apple")
+    lines = {line.strip().split(". ", 1)[1]: line for line in text.splitlines() if line.strip()[:2] in {"1.", "2.", "3."}}
+    assert lines["Apple 11 Analysts Update Price Targets [undated — 仅作背景 / background only]"]
+    old = (today - timedelta(days=39)).isoformat()
+    assert lines[f"Barclays lifts target [{old} — 仅作背景 / background only]"]
+    assert lines[f"Fresh analyst note [{today.isoformat()}]"]
+    assert "never give them a recent date" in text
+
+
+def test_prompt_forbids_background_items_in_dated_fields() -> None:
+    import inspect
+
+    from src import analyzer
+
+    source = inspect.getsource(analyzer)
+    assert "Items tagged `background only`" in source
+    assert "仅作背景 / background only" in source
