@@ -195,6 +195,9 @@ FINNHUB_API_KEY=your_finnhub_key
 ALPHAVANTAGE_API_KEY=your_alphavantage_key
 # Optional: fills a US session Yahoo has not published yet (free plan, 250 calls/day)
 FMP_API_KEY=your_fmp_key
+# Optional: second backfill source for symbols outside the FMP free plan (25 calls/day).
+# Separate name on purpose: ALPHAVANTAGE_API_KEY also enables the regular AlphaVantage source ahead of Yahoo.
+AV_BACKFILL_API_KEY=your_alphavantage_key
 ```
 
 如果仍使用 Legacy Longbridge 凭证，也可以继续配置：
