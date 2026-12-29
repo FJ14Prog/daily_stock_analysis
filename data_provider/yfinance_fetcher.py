@@ -410,9 +410,10 @@ class YfinanceFetcher(BaseFetcher):
         prev_close = prev_bar['close']
         change = price - prev_close
         logger.info(
-            "[Yfinance] %s: session %s missing on Yahoo; using FMP bar",
+            "[Yfinance] %s: session %s missing on Yahoo; using %s bar",
             yf_code,
             session_date,
+            session_bar.get('source', 'fmp'),
         )
         return {
             'code': return_code,
@@ -427,7 +428,7 @@ class YfinanceFetcher(BaseFetcher):
             'volume': session_bar['volume'],
             'amount': 0.0,
             'amplitude': (session_bar['high'] - session_bar['low']) / prev_close * 100,
-            'data_source': 'fmp',
+            'data_source': session_bar.get('source', 'fmp'),
         }
 
     def get_main_indices(self, region: str = "cn") -> Optional[List[Dict[str, Any]]]:

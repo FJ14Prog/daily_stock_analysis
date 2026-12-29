@@ -104,6 +104,7 @@ class RealtimeSource(Enum):
     SINA = "sina"                   # 新浪直连
     STOOQ = "stooq"                 # Stooq 美股兜底
     FMP = "fmp"                     # Financial Modeling Prep（美股缺失交易日补齐）
+    ALPHA_VANTAGE = "alphavantage"  # Alpha Vantage（FMP 免费版未覆盖代码的交易日补齐）
     LONGBRIDGE = "longbridge"       # 长桥（美股/港股兜底）
     FUTU = "futu"                   # 富途 OpenD（港股）
     YFINANCE = "yfinance"           # Yahoo Finance（美股/港股/日韩台默认来源）
