@@ -98,21 +98,21 @@ session_date,ticker,decision,advice,score,group,status,ideal_buy,stop_loss,take_
 2026-12-14,KO,hold,Shakeout watch,51,shadow,open,92.0,89.0,96.0,1.3333,2026-12-16,92.0,,,,,,,,,,,1.8205
 2026-12-14,LLY,hold,Shakeout watch,50,shadow,closed,1350.0,1310.0,1450.0,2.5,2026-12-15,1350.0,2026-12-18,1310.0,stop,4,-3.1568,-1.0665,-3.7751,3.7424,,,1.09
 2026-12-14,MSFT,hold,Shakeout watch,45,,no_plan,,420.0,,,,,,,,,,,,,,,
-2026-12-14,NVDA,sell,Reduce,30,direction,open,,122.0,127.88,,,,,,,,,,,,,,
+2026-12-14,NVDA,sell,Reduce,30,direction,closed,,122.0,127.88,,2026-12-15,123.14,2026-12-29,140.11,direction_window,10,,,13.7811,,false,,
 2026-12-14,XOM,hold,Shakeout watch,42,shadow,closed,148.0,140.0,160.0,1.5,2026-12-15,148.0,2026-12-24,160.0,target,8,7.8921,1.4615,7.8591,5.5737,,,2.4185
 2026-12-15,AAPL,hold,Shakeout watch,42,shadow,not_filled,320.0,308.0,345.0,2.0833,,,,,,,,,,,,,1.7692
 2026-12-15,JPM,hold,Watch,42,shadow,not_filled,280.0,268.0,300.0,1.6667,,,,,,,,,,,,,1.6479
 2026-12-15,KO,hold,Shakeout watch,45,shadow,not_filled,91.5,88.5,96.0,1.5,,,,,,,,,,,,,1.9617
 2026-12-15,LLY,hold,Shakeout watch,52,shadow,open,1320.0,1275.0,1400.0,1.7778,2026-12-16,1320.0,,,,,,,,,,,1.2782
 2026-12-15,MSFT,hold,Shakeout watch,45,,no_plan,,415.0,437.97,,,,,,,,,,,,,,
-2026-12-15,NVDA,sell,Reduce,30,direction,open,,117.5,125.75,,,,,,,,,,,,,,
+2026-12-15,NVDA,sell,Reduce,30,direction,closed,,117.5,125.75,,2026-12-16,121.57,2026-12-30,136.67,direction_window,10,,,12.4208,,false,,
 2026-12-15,XOM,hold,Shakeout watch,45,,no_plan,,144.5,154.94,,,,,,,,,,,,,,
 2026-12-16,AAPL,hold,Shakeout watch,46,shadow,not_filled,320.0,308.0,341.5,1.7917,,,,,,,,,,,,,1.8953
 2026-12-16,JPM,hold,Watch,42,shadow,not_filled,288.0,278.0,306.0,1.8,,,,,,,,,,,,,1.4399
 2026-12-16,KO,hold,Shakeout watch,45,shadow,open,92.5,89.9,97.5,1.9231,2026-12-17,91.96,,,,,,,,,,,1.6576
 2026-12-16,LLY,hold,Shakeout watch,45,shadow,open,1305.0,1260.0,1380.0,1.6667,2026-12-18,1305.0,,,,,,,,,,,1.3176
 2026-12-16,MSFT,hold,Watch,42,,no_plan,,415.0,446.0,,,,,,,,,,,,,,
-2026-12-16,NVDA,sell,Reduce,32,direction,open,,118.0,130.0,,,,,,,,,,,,,,
+2026-12-16,NVDA,sell,Reduce,32,direction,closed,,118.0,130.0,,2026-12-17,130.41,2026-12-31,134.85,direction_window,10,,,3.4046,,false,,
 2026-12-16,XOM,hold,Watch,42,shadow,not_filled,144.0,138.0,157.0,2.1667,,,,,,,,,,,,,1.7606
 2026-12-17,AAPL,hold,Shakeout watch,45,,no_plan,,324.5,339.7,,,,,,,,,,,,,,
 2026-12-17,JPM,hold,Shakeout watch,45,,no_plan,,293.9,304.03,,,,,,,,,,,,,,
@@ -121,31 +121,58 @@ session_date,ticker,decision,advice,score,group,status,ideal_buy,stop_loss,take_
 2026-12-17,MSFT,hold,Watch,45,shadow,not_filled,430.4,418.0,464.0,2.7097,,,,,,,,,,,,,0.8354
 2026-12-17,NVDA,hold,Watch,48,shadow,not_filled,128.94,120.0,145.0,1.7964,,,,,,,,,,,,,1.1514
 2026-12-17,XOM,hold,Shakeout watch,45,,no_plan,,148.0,155.8,,,,,,,,,,,,,,
-2026-12-18,AAPL,hold,Watch,45,shadow,pending_entry,326.5,315.0,345.0,1.6087,,,,,,,,,,,,,1.6983
-2026-12-18,JPM,hold,Watch,45,shadow,pending_entry,296.33,286.0,311.05,1.425,,,,,,,,,,,,,1.4543
+2026-12-18,AAPL,hold,Watch,45,shadow,not_filled,326.5,315.0,345.0,1.6087,,,,,,,,,,,,,1.6983
+2026-12-18,JPM,hold,Watch,45,shadow,not_filled,296.33,286.0,311.05,1.425,,,,,,,,,,,,,1.4543
 2026-12-18,KO,hold,Watch,46,shadow,open,93.0,91.5,95.5,1.6667,2026-12-21,93.0,,,,,,,,,,,0.9593
 2026-12-18,LLY,hold,Shakeout watch,45,,no_plan,,1285.0,1336.39,,,,,,,,,,,,,,
-2026-12-18,MSFT,hold,Watch,48,shadow,pending_entry,433.0,415.0,462.5,1.6389,,,,,,,,,,,,,1.1872
-2026-12-18,NVDA,hold,Watch,45,shadow,pending_entry,130.0,121.0,148.0,2.0,,,,,,,,,,,,,1.1532
-2026-12-18,XOM,hold,Watch,45,shadow,pending_entry,149.84,145.0,160.0,2.0992,,,,,,,,,,,,,1.3814
-2026-12-21,AAPL,hold,Watch,48,shadow,pending_entry,332.55,327.83,355.0,4.7564,,,,,,,,,,,,,0.6895
-2026-12-21,JPM,hold,Watch,48,shadow,pending_entry,298.7,289.0,315.0,1.6804,,,,,,,,,,,,,1.3741
-2026-12-21,KO,hold,Shakeout watch,45,shadow,pending_entry,92.1,90.5,95.0,1.8125,,,,,,,,,,,,,1.0662
+2026-12-18,MSFT,hold,Watch,48,shadow,not_filled,433.0,415.0,462.5,1.6389,,,,,,,,,,,,,1.1872
+2026-12-18,NVDA,hold,Watch,45,shadow,not_filled,130.0,121.0,148.0,2.0,,,,,,,,,,,,,1.1532
+2026-12-18,XOM,hold,Watch,45,shadow,not_filled,149.84,145.0,160.0,2.0992,,,,,,,,,,,,,1.3814
+2026-12-21,AAPL,hold,Watch,48,shadow,not_filled,332.55,327.83,355.0,4.7564,,,,,,,,,,,,,0.6895
+2026-12-21,JPM,hold,Watch,48,shadow,not_filled,298.7,289.0,315.0,1.6804,,,,,,,,,,,,,1.3741
+2026-12-21,KO,hold,Shakeout watch,45,shadow,not_filled,92.1,90.5,95.0,1.8125,,,,,,,,,,,,,1.0662
 2026-12-21,LLY,hold,Shakeout watch,45,,no_plan,,1290.0,1357.0,,,,,,,,,,,,,,
-2026-12-21,MSFT,hold,Watch,48,shadow,pending_entry,438.94,425.0,461.27,1.6019,,,,,,,,,,,,,0.9266
+2026-12-21,MSFT,hold,Watch,48,shadow,not_filled,438.94,425.0,461.27,1.6019,,,,,,,,,,,,,0.9266
 2026-12-21,NVDA,hold,Watch,52,shadow,open,135.0,127.5,152.0,2.2667,2026-12-22,134.9,,,,,,,,,,,0.9761
-2026-12-21,XOM,hold,Watch,45,shadow,pending_entry,150.8,145.5,162.0,2.1132,,,,,,,,,,,,,1.5831
-2026-12-23,AAPL,hold,Watch,59,shadow,pending_entry,338.5,332.5,350.0,1.9167,,,,,,,,,,,,,0.8995
-2026-12-23,JPM,hold,Watch,54,shadow,pending_entry,305.5,297.0,320.0,1.7059,,,,,,,,,,,,,1.3014
+2026-12-21,XOM,hold,Watch,45,shadow,not_filled,150.8,145.5,162.0,2.1132,,,,,,,,,,,,,1.5831
+2026-12-23,AAPL,hold,Watch,59,shadow,open,338.5,332.5,350.0,1.9167,2026-12-30,338.5,,,,,,,,,,,0.8995
+2026-12-23,JPM,hold,Watch,54,shadow,open,305.5,297.0,320.0,1.7059,2026-12-31,305.5,,,,,,,,,,,1.3014
 2026-12-23,KO,hold,Watch,45,,no_plan,,92.5,95.5,,,,,,,,,,,,,,
 2026-12-23,LLY,hold,Shakeout watch,45,,no_plan,,1315.0,1370.0,,,,,,,,,,,,,,
-2026-12-23,MSFT,hold,Watch,54,shadow,pending_entry,454.0,438.0,480.0,1.625,,,,,,,,,,,,,1.1064
-2026-12-23,NVDA,hold,Watch,54,shadow,pending_entry,139.2,135.0,149.0,2.3333,,,,,,,,,,,,,0.5387
-2026-12-23,XOM,hold,Watch,48,shadow,pending_entry,155.65,151.8,165.0,2.4286,,,,,,,,,,,,,1.1391
-2026-12-24,AAPL,hold,Watch,58,shadow,pending_entry,342.0,332.0,358.0,1.6,,,,,,,,,,,,,1.5531
-2026-12-24,JPM,hold,Watch,54,shadow,pending_entry,307.6,298.0,325.0,1.8125,,,,,,,,,,,,,1.5171
-2026-12-24,KO,hold,Watch,55,shadow,pending_entry,93.42,91.8,96.5,1.9012,,,,,,,,,,,,,1.1763
-2026-12-24,LLY,hold,Watch,48,shadow,pending_entry,1326.0,1285.0,1410.0,2.0488,,,,,,,,,,,,,1.4653
-2026-12-24,MSFT,hold,Watch,54,shadow,pending_entry,459.33,438.0,485.0,1.2035,,,,,,,,,,,,,1.5872
-2026-12-24,NVDA,hold,Watch,54,shadow,pending_entry,140.05,134.5,150.0,1.7928,,,,,,,,,,,,,0.7865
+2026-12-23,MSFT,hold,Watch,54,shadow,open,454.0,438.0,480.0,1.625,2026-12-31,454.0,,,,,,,,,,,1.1064
+2026-12-23,NVDA,hold,Watch,54,shadow,closed,139.2,135.0,149.0,2.3333,2026-12-28,138.66,2026-12-31,135.0,stop,4,-2.8341,-0.9366,-2.7477,-1.784,,,0.5387
+2026-12-23,XOM,hold,Watch,48,shadow,not_filled,155.65,151.8,165.0,2.4286,,,,,,,,,,,,,1.1391
+2026-12-24,AAPL,hold,Watch,58,shadow,open,342.0,332.0,358.0,1.6,2026-12-29,342.0,,,,,,,,,,,1.5531
+2026-12-24,JPM,hold,Watch,54,shadow,open,307.6,298.0,325.0,1.8125,2026-12-31,307.58,,,,,,,,,,,1.5171
+2026-12-24,KO,hold,Watch,55,shadow,open,93.42,91.8,96.5,1.9012,2026-12-31,93.42,,,,,,,,,,,1.1763
+2026-12-24,LLY,hold,Watch,48,shadow,open,1326.0,1285.0,1410.0,2.0488,2026-12-31,1326.0,,,,,,,,,,,1.4653
+2026-12-24,MSFT,hold,Watch,54,shadow,open,459.33,438.0,485.0,1.2035,2026-12-29,459.33,,,,,,,,,,,1.5872
+2026-12-24,NVDA,hold,Watch,54,shadow,closed,140.05,134.5,150.0,1.7928,2026-12-28,138.66,2026-12-31,134.5,stop,4,-3.194,-0.7988,-2.7477,-1.784,,,0.7865
 2026-12-24,XOM,hold,Watch,54,shadow,pending_entry,157.65,151.5,166.0,1.3577,,,,,,,,,,,,,1.8576
+2026-12-28,AAPL,hold,Range-bound watch,59,downgraded_buy,open,343.0,333.5,358.0,1.5789,2026-12-29,343.0,,,,,,,,,,,1.5011
+2026-12-28,JPM,hold,Range-bound watch,59,downgraded_buy,open,309.1,298.5,325.0,1.5,2026-12-30,309.1,,,,,,,,,,,1.7258
+2026-12-28,KO,hold,Watch,58,shadow,open,93.72,92.5,97.5,3.0984,2026-12-31,93.72,,,,,,,,,,,0.8822
+2026-12-28,MSFT,hold,Range-bound watch,59,downgraded_buy,closed,461.65,453.5,475.0,1.638,2026-12-29,461.65,2026-12-31,453.5,stop,3,-1.9617,-1.1123,-1.7172,-1.9331,,,0.622
+2026-12-28,NVDA,hold,Watch,54,shadow,closed,140.17,134.0,150.0,1.5932,2026-12-29,140.17,2026-12-31,134.0,stop,3,-4.5928,-1.0444,-4.9415,-1.9331,,,0.9482
+2026-12-28,XOM,hold,Watch,55,shadow,pending_entry,159.06,154.0,166.0,1.3715,,,,,,,,,,,,,1.5805
+2026-12-29,AAPL,hold,Range-bound watch,59,downgraded_buy,open,343.36,335.0,358.0,1.7512,2026-12-30,342.28,,,,,,,,,,,1.3671
+2026-12-29,JPM,hold,Shakeout watch,58,shadow,open,310.12,301.5,325.0,1.7262,2026-12-30,310.12,,,,,,,,,,,1.5556
+2026-12-29,KO,hold,Shakeout watch,55,shadow,open,94.1,92.9,96.5,2.0,2026-12-30,94.1,,,,,,,,,,,0.897
+2026-12-29,LLY,hold,Watch,58,shadow,open,1339.5,1310.0,1400.0,2.0508,2026-12-30,1339.5,,,,,,,,,,,1.1449
+2026-12-29,MSFT,hold,Shakeout watch,55,shadow,open,454.0,444.0,475.0,2.1,2026-12-31,454.0,,,,,,,,,,,0.8228
+2026-12-29,NVDA,hold,Shakeout watch,58,shadow,closed,139.9,134.5,148.0,1.5,2026-12-30,139.9,2026-12-31,134.5,stop,2,-4.052,-1.0508,-3.9393,-1.7667,,,0.8331
+2026-12-29,XOM,hold,Watch,58,shadow,pending_entry,160.45,154.5,168.0,1.2689,,,,,,,,,,,,,1.8304
+2026-12-30,AAPL,hold,Shakeout watch,55,shadow,open,339.2,333.5,350.0,1.8947,2026-12-31,339.2,,,,,,,,,,,0.939
+2026-12-30,JPM,hold,Shakeout watch,60,shadow,open,306.5,298.5,320.0,1.6875,2026-12-31,306.5,,,,,,,,,,,1.4945
+2026-12-30,KO,hold,Shakeout watch,55,shadow,open,93.7,92.5,96.0,1.9167,2026-12-31,93.7,,,,,,,,,,,0.9486
+2026-12-30,LLY,hold,Shakeout watch,55,shadow,open,1332.0,1300.0,1410.0,2.4375,2026-12-31,1332.0,,,,,,,,,,,1.2431
+2026-12-30,MSFT,hold,Range-bound watch,59,downgraded_buy,open,461.5,449.0,482.0,1.64,2026-12-31,461.39,,,,,,,,,,,1.1198
+2026-12-30,NVDA,hold,Range-bound watch,59,downgraded_buy,open,136.5,133.5,142.5,2.0,2026-12-31,135.45,,,,,,,,,,,0.4649
+2026-12-30,XOM,hold,Shakeout watch,58,shadow,pending_entry,160.8,154.5,168.0,1.1429,,,,,,,,,,,,,1.9869
+2026-12-31,AAPL,hold,Shakeout watch,55,shadow,pending_entry,334.5,325.0,350.0,1.6316,,,,,,,,,,,,,1.6897
+2026-12-31,JPM,hold,Shakeout watch,55,shadow,pending_entry,300.5,291.0,320.0,2.0526,,,,,,,,,,,,,1.9812
+2026-12-31,KO,hold,Shakeout watch,52,,no_plan,,91.8,95.5,,,,,,,,,,,,,,
+2026-12-31,LLY,hold,Shakeout watch,53,shadow,pending_entry,1320.0,1275.0,1420.0,2.2222,,,,,,,,,,,,,1.8911
+2026-12-31,MSFT,hold,Range-bound watch,59,downgraded_buy,pending_entry,457.5,448.5,475.0,1.9444,,,,,,,,,,,,,0.8799
+2026-12-31,NVDA,hold,Shakeout watch,45,shadow,pending_entry,134.5,128.0,145.0,1.6154,,,,,,,,,,,,,1.0668
+2026-12-31,XOM,hold,Range-bound watch,59,downgraded_buy,pending_entry,162.0,156.5,172.0,1.8182,,,,,,,,,,,,,1.8029
